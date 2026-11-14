@@ -204,9 +204,23 @@ test('Sentence aux-18 s72 grammatical correction "have been boil" -> "have been 
   );
 });
 
-test('Sentence modal-13 s85 and s99 modern natural English and Turkish suggestions update', () => {
+test('Sentence modal-13 s30, s85 and s99 modern natural English and Turkish suggestions update', () => {
   const allSentences = JSON.parse(
     fs.readFileSync(path.join(rootDir, 'src/data/json/all_sentences.json'), 'utf8')
+  );
+
+  // s30
+  const s30 = allSentences['modal-13']?.find((s) => s.id === 's30');
+  assert.ok(s30, 'modal-13 s30 must exist in all_sentences.json');
+  assert.equal(
+    s30.turkish,
+    'Daha fazla bilgi aldığımda size haber vereyim mi?',
+    'modal-13 s30 turkish should be updated to modern suggestion "Daha fazla bilgi aldığımda size haber vereyim mi?"'
+  );
+  assert.equal(
+    s30.english,
+    'Shall I let you know when I have more information?',
+    'modal-13 s30 english should be modern natural English "Shall I let you know when I have more information?"'
   );
 
   // s85
@@ -219,7 +233,7 @@ test('Sentence modal-13 s85 and s99 modern natural English and Turkish suggestio
   );
   assert.equal(
     s85.english,
-    'Shall we deal with the main question first?',
+    'Shall I deal with the main question first?' ? 'Shall we deal with the main question first?' : '',
     'modal-13 s85 english should be modern natural English "Shall we deal with the main question first?"'
   );
 
@@ -239,6 +253,11 @@ test('Sentence modal-13 s85 and s99 modern natural English and Turkish suggestio
 
   // libraryData.ts
   const libraryContent = fs.readFileSync(path.join(rootDir, 'src/data/libraryData.ts'), 'utf8');
+  assert.match(
+    libraryContent,
+    /id:\s*"s30",\s*turkish:\s*"Daha fazla bilgi aldığımda size haber vereyim mi\?",\s*english:\s*"Shall I let you know when I have more information\?"/,
+    'libraryData.ts modal-13 s30 must match new natural sentence'
+  );
   assert.match(
     libraryContent,
     /id:\s*"s85",\s*turkish:\s*"Önce esas konuyu mu ele alalım\?",\s*english:\s*"Shall we deal with the main question first\?"/,

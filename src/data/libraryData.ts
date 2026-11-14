@@ -3111,7 +3111,7 @@ export const libraryData: LibraryCategory[] = [
           { id: "s27", turkish: "Şimdi ne yapmalıyız? Kaybolduk.", english: "What shall we do now? We are lost." },
           { id: "s28", turkish: "Seni bekleyeyim mi? Bana söyle.", english: "Shall I wait for you? Tell me." },
           { id: "s29", turkish: "Onları beklemeden kahvaltı yapalım mı?", english: "Shall we have breakfast without waiting for them?" },
-          { id: "s30", turkish: "Daha fazla bilgi edindiğimde sizinle tekrar iletişime geçeceğim.", english: "I shall contact you again when I have further information." },
+          { id: "s30", turkish: "Daha fazla bilgi aldığımda size haber vereyim mi?", english: "Shall I let you know when I have more information?" },
           { id: "s31", turkish: "Vietnam'daki tatili asla unutmayacağız.", english: "We shall never forget the holiday in Vietnam." },
           { id: "s32", turkish: "Louisa ve Jill'i partiye davet edeyim mi?", english: "Shall I invite Louisa and Jill to the party?" },
           { id: "s33", turkish: "Çocuklar için biraz domuz pastırması ve yumurta yapayım mı?", english: "Shall I make some bacon and eggs for kids?" },
