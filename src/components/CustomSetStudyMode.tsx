@@ -25,6 +25,8 @@ interface ProgressState {
     status: 'IDLE' | 'CORRECT' | 'WRONG';
 }
 
+const REVEAL_CONFIRM_TIMEOUT_MS = 3000;
+
 const CustomSetStudyMode: React.FC<CustomSetStudyModeProps> = ({ words, onExit, onGoHome, showToast, onWordAdded, existingWords = [], onGoToFlashcards, onGoToQuiz, userId }) => {
     const setName = words[0]?.set_name || 'default_set';
     
@@ -90,7 +92,9 @@ const CustomSetStudyMode: React.FC<CustomSetStudyModeProps> = ({ words, onExit, 
     const [showResetConfirm, setShowResetConfirm] = useState(false);
     const [confirmRevealId, setConfirmRevealId] = useState<string | null>(null);
     const [showScrollTop, setShowScrollTop] = useState(false);
-    const focusTimerRef = useRef<NodeJS.Timeout | number | null>(null);
+    const focusTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+    const revealTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+    const confettiRafRef = useRef<number | null>(null);
 
     useEffect(() => {
         const handleScroll = () => {
@@ -103,23 +107,36 @@ const CustomSetStudyMode: React.FC<CustomSetStudyModeProps> = ({ words, onExit, 
             if (focusTimerRef.current) {
                 clearTimeout(focusTimerRef.current);
             }
+            if (revealTimerRef.current) {
+                clearTimeout(revealTimerRef.current);
+            }
+            if (confettiRafRef.current !== null) {
+                cancelAnimationFrame(confettiRafRef.current);
+            }
         };
     }, []);
 
     // Yükleme
     useEffect(() => {
+        const buildInitialProgress = (): Record<string, ProgressState> => {
+            const initial: Record<string, ProgressState> = {};
+            words.forEach(w => {
+                initial[w.id] = { input: '', status: 'IDLE' };
+            });
+            return initial;
+        };
+
         const saved = localStorage.getItem(storageKey);
         if (saved) {
             try {
                 const parsed = JSON.parse(saved);
                 setProgress(parsed);
-            } catch {}
+            } catch {
+                localStorage.removeItem(storageKey);
+                setProgress(buildInitialProgress());
+            }
         } else {
-            const initial: Record<string, ProgressState> = {};
-            words.forEach(w => {
-                initial[w.id] = { input: '', status: 'IDLE' };
-            });
-            setProgress(initial);
+            setProgress(buildInitialProgress());
         }
     }, [words, storageKey]);
 
@@ -133,6 +150,10 @@ const CustomSetStudyMode: React.FC<CustomSetStudyModeProps> = ({ words, onExit, 
 
     // Konfeti Tetikleyici
     const triggerSuccessConfetti = () => {
+        if (confettiRafRef.current !== null) {
+            cancelAnimationFrame(confettiRafRef.current);
+            confettiRafRef.current = null;
+        }
         const duration = 3000;
         const end = Date.now() + duration;
 
@@ -153,14 +174,16 @@ const CustomSetStudyMode: React.FC<CustomSetStudyModeProps> = ({ words, onExit, 
             });
 
             if (Date.now() < end) {
-                requestAnimationFrame(frame);
+                confettiRafRef.current = requestAnimationFrame(frame);
+            } else {
+                confettiRafRef.current = null;
             }
         };
-        frame();
+        confettiRafRef.current = requestAnimationFrame(frame);
     };
 
     const completedCount = Object.values(progress).filter((p: ProgressState) => p?.status === 'CORRECT' && p?.input?.trim()).length;
-    const progressPercentage = Math.round((completedCount / words.length) * 100);
+    const progressPercentage = words.length > 0 ? Math.round((completedCount / words.length) * 100) : 0;
 
     useEffect(() => {
         if (words.length > 0 && completedCount === words.length) {
@@ -306,8 +329,7 @@ const CustomSetStudyMode: React.FC<CustomSetStudyModeProps> = ({ words, onExit, 
                         example_sentence = aiResult.example_sentence || '';
                         turkish_sentence = aiResult.turkish_sentence || '';
                     }
-                } catch (aiErr) {
-                    console.error("AI completion in custom set study failed, falling back", aiErr);
+                } catch {
                     turkish = '?';
                 }
             }
@@ -610,12 +632,19 @@ const CustomSetStudyMode: React.FC<CustomSetStudyModeProps> = ({ words, onExit, 
                                                             )}
                                                             <button
                                                                 onClick={() => {
+                                                                    if (revealTimerRef.current) {
+                                                                        clearTimeout(revealTimerRef.current);
+                                                                        revealTimerRef.current = null;
+                                                                    }
                                                                     if (confirmRevealId === word.id) {
                                                                         revealAnswerInInput(word.id, targetText);
                                                                         setConfirmRevealId(null);
                                                                     } else {
                                                                         setConfirmRevealId(word.id);
-                                                                        setTimeout(() => setConfirmRevealId(null), 3000);
+                                                                        revealTimerRef.current = setTimeout(() => {
+                                                                            setConfirmRevealId(null);
+                                                                            revealTimerRef.current = null;
+                                                                        }, REVEAL_CONFIRM_TIMEOUT_MS);
                                                                     }
                                                                 }}
                                                                 className={`p-1.5 rounded-lg transition-all hover:scale-110 active:scale-95 ${

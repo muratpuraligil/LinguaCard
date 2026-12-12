@@ -132,8 +132,7 @@ const CustomSetManager: React.FC<CustomSetManagerProps> = ({ words, onExit, onPl
 
             // 4. Verileri Supabase'den tazeleyelim (await etmeye gerek yok, UI zaten güncellendi)
             onRefresh();
-        } catch (err) {
-            console.error("Rename failed", err);
+        } catch {
             alert("Set ismi güncellenirken bir hata oluştu.");
         } finally {
             // Eğer hata olursa ve modal kapanmamışsa loading'i durdur.
@@ -150,8 +149,7 @@ const CustomSetManager: React.FC<CustomSetManagerProps> = ({ words, onExit, onPl
             localStorage.removeItem(`lingua_set_progress_${setToDelete.replace(/\s+/g, '_')}`);
             setSetToDelete(null);
             await onRefresh();
-        } catch (err) {
-            console.error("Delete failed", err);
+        } catch {
             alert("Set silinirken bir hata oluştu.");
         } finally {
             setIsProcessing(false);

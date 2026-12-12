@@ -47,8 +47,8 @@ export const getLocalStudyState = (): Record<string, string> => {
         }
       }
     }
-  } catch (e) {
-    console.warn("Failed to read local study state snapshot:", e);
+  } catch {
+    // Yerel depolama erişim hatası yok sayılır
   }
   return result;
 };
@@ -64,8 +64,8 @@ export const applyRemoteStudyState = (remoteState: Record<string, any>): void =>
         localStorage.setItem(key, strVal);
       }
     });
-  } catch (e) {
-    console.warn("Failed to apply remote study state to localStorage:", e);
+  } catch {
+    // Uzak durum uygulanamazsa sessizce devam edilir
   }
 };
 
@@ -88,31 +88,22 @@ const flushPendingUpdates = async () => {
       .eq('user_id', userId)
       .maybeSingle();
 
-    if (error && error.code !== 'PGRST116') {
-      // If table doesn't exist yet, warn softly and keep working locally
-      console.warn("user_study_state fetch warning (schema might not be applied yet):", error.message);
-    }
-
-    const currentRemote = (data && data.state && typeof data.state === 'object') ? data.state : {};
+    const currentRemote = (!error && data && data.state && typeof data.state === 'object') ? data.state : {};
     const mergedState = {
       ...currentRemote,
       ...updatesToFlush
     };
 
     // 2. Upsert merged state
-    const { error: upsertError } = await supabase
+    await supabase
       .from('user_study_state')
       .upsert({
         user_id: userId,
         state: mergedState,
         updated_at: new Date().toISOString()
       }, { onConflict: 'user_id' });
-
-    if (upsertError) {
-      console.warn("user_study_state upsert warning:", upsertError.message);
-    }
-  } catch (e) {
-    console.warn("Exception during user_study_state flush:", e);
+  } catch {
+    // Çevrimdışı durumda yerel depolama korunur
   }
 };
 
@@ -134,9 +125,6 @@ export const userStateService = {
         .maybeSingle();
 
       if (error) {
-        if (error.code !== 'PGRST116') {
-          console.warn("syncRemoteToLocal fetch warning:", error.message);
-        }
         return false;
       }
 
@@ -171,8 +159,7 @@ export const userStateService = {
       }
 
       return false;
-    } catch (e) {
-      console.warn("Exception in syncRemoteToLocal:", e);
+    } catch {
       return false;
     }
   },
@@ -202,8 +189,8 @@ export const userStateService = {
           }
         )
         .subscribe();
-    } catch (e) {
-      console.warn("Failed to subscribe to realtime study state:", e);
+    } catch {
+      // Realtime aboneliği başlatılamazsa periyodik yedek eşitleme devam eder
     }
 
     return () => {

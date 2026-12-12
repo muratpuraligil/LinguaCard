@@ -44,19 +44,18 @@ export async function analyzeImage(
         return rawList.map(normalizeWord);
       }
     }
-    if (error) console.warn("Supabase Edge Function uyarısı:", error);
-  } catch (edgeErr) {
-    console.warn("Supabase Edge Function erişilemedi, istemci Gemini servisine geçiliyor...", edgeErr);
+  } catch {
+    // Edge Function başarısız olursa bir sonraki kademeye geçilir
   }
 
-  // Tier 2 Fallback: Client-Side Direct Gemini API
+  // Tier 2 Fallback: Client-Side Direct Gemini API (Dev-only)
   try {
     const directResults = await analyzeImageDirect(base64Image, mimeType);
     if (directResults && directResults.length > 0) {
       return directResults.map(normalizeWord);
     }
-  } catch (directErr) {
-    console.error("İstemci Gemini görsel analizi hatası:", directErr);
+  } catch {
+    // İstemci Gemini hatasında kullanıcıya net uyarı fırlatılır
   }
 
   throw new Error("Görsel analiz edilemedi. Lütfen yazının daha net olduğu bir görsel deneyin.");
@@ -91,19 +90,18 @@ export async function analyzeText(
         return rawList.map(normalizeWord);
       }
     }
-    if (error) console.warn("Supabase Edge Function metin analizi uyarısı:", error);
-  } catch (edgeErr) {
-    console.warn("Edge Function metin analizi başarısız, istemci Gemini servisine geçiliyor...", edgeErr);
+  } catch {
+    // Edge Function başarısız olursa bir sonraki kademeye geçilir
   }
 
-  // Tier 2 Fallback: Client-Side Direct Gemini API
+  // Tier 2 Fallback: Client-Side Direct Gemini API (Dev-only)
   try {
     const directResults = await analyzeTextDirect(text);
     if (directResults && directResults.length > 0) {
       return directResults.map(normalizeWord);
     }
-  } catch (directErr) {
-    console.warn("İstemci Gemini metin analizi başarısız, yerel metin ayrıştırıcısına geçiliyor...", directErr);
+  } catch {
+    // İstemci Gemini başarısız olursa yerel ayrıştırıcıya geçilir
   }
 
   // Tier 3 Fallback: Local Intelligent Text Parser (Kopyala-yapıştır metinlerinde asla başarısız olmaz)

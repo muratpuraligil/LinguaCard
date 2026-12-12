@@ -16,8 +16,11 @@ const localLibraryBundles: Record<string, Word[]> = {
   C2: c2WordsData as Word[]
 };
 
-const supabaseUrl = 'https://xxjfrsbcygpcksndjrzm.supabase.co';
-const supabaseAnonKey = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Inh4amZyc2JjeWdwY2tzbmRqcnptIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NjYyNTc1NDQsImV4cCI6MjA4MTgzMzU0NH0.j8sFVCH1A_hbrDOMEAUHPn5-0seRK6ZtxS2KQXxRaho';
+const DEFAULT_SUPABASE_URL = 'https://xxjfrsbcygpcksndjrzm.supabase.co';
+const DEFAULT_SUPABASE_ANON_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Inh4amZyc2JjeWdwY2tzbmRqcnptIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NjYyNTc1NDQsImV4cCI6MjA4MTgzMzU0NH0.j8sFVCH1A_hbrDOMEAUHPn5-0seRK6ZtxS2KQXxRaho';
+
+const supabaseUrl = (import.meta.env?.VITE_SUPABASE_URL || DEFAULT_SUPABASE_URL).trim();
+const supabaseAnonKey = (import.meta.env?.VITE_SUPABASE_ANON_KEY || DEFAULT_SUPABASE_ANON_KEY).trim();
 
 const safeAuthLock = async <R>(name: string, acquireTimeout: number, fn: () => Promise<R>): Promise<R> => {
   if (typeof navigator !== 'undefined' && navigator.locks && typeof navigator.locks.request === 'function') {
@@ -61,7 +64,10 @@ const getLocalWords = (): Word[] => {
   try {
     const stored = localStorage.getItem(LOCAL_STORAGE_KEY);
     return stored ? JSON.parse(stored) : [];
-  } catch (e) {
+  } catch {
+    try {
+      localStorage.removeItem(LOCAL_STORAGE_KEY);
+    } catch {}
     return [];
   }
 };
@@ -121,17 +127,13 @@ export const wordService = {
       if (userId) query = query.eq('user_id', userId);
       const { data, error } = await query;
 
-      if (error) {
-        console.warn("Supabase Fetch Warning (Şema hatası olabilir):", error.message);
-      }
-
       if (!error && data) {
         const remoteWords = data.map(mapDbToApp);
         setLocalWords(remoteWords);
         return remoteWords;
       }
-    } catch (e) {
-      console.error("Critical Word Fetch Error:", e);
+    } catch {
+      // Supabase erişilemezse yerel önbelleğe düşülür
     }
     return getLocalWords();
   },
@@ -160,8 +162,8 @@ export const wordService = {
       if (!error && data && data.length > 0) {
         return data.map(mapDbToApp);
       }
-    } catch (e) {
-      console.warn("Library words fetch warning:", e);
+    } catch {
+      // Kütüphane verisi alınamazsa boş liste dönülür
     }
 
     return [];
@@ -172,11 +174,8 @@ export const wordService = {
     setLocalWords(current.map(w => w.id === id ? { ...w, is_archived: isArchived } : w));
 
     try {
-      const { error } = await supabase.from('words').update({ is_archived: isArchived }).eq('id', id);
-      if (error && error.message.includes('is_archived')) {
-        console.error("Arşivleme özelliği veritabanında henüz aktif değil.");
-      }
-    } catch (e) { }
+      await supabase.from('words').update({ is_archived: isArchived }).eq('id', id);
+    } catch {}
   },
 
   async addWord(word: Omit<Word, 'id' | 'created_at'>, userId?: string): Promise<Word | null> {
@@ -284,8 +283,8 @@ export const wordService = {
         setLocalWords(updatedLocal);
         return addedRemote;
       }
-    } catch (e) {
-      console.warn("Supabase Bulk Insert warning, using local fallback:", e);
+    } catch {
+      // Supabase toplu ekleme başarısız olursa yerel depolamaya yedeklenir
     }
 
     // Fallback to local storage
@@ -298,33 +297,40 @@ export const wordService = {
     setLocalWords(getLocalWords().filter(w => w.id !== id));
     try {
       await supabase.from('words').delete().eq('id', id);
-    } catch (e) {
-      console.warn("deleteWord Supabase warning:", e);
-    }
+    } catch {}
   },
 
   async deleteWords(ids: string[]): Promise<void> {
     if (!ids || ids.length === 0) return;
     setLocalWords(getLocalWords().filter(w => !ids.includes(w.id)));
     try {
-      const { error } = await supabase.from('words').delete().in('id', ids);
-      if (error) {
-        console.warn("deleteWords Supabase warning:", error.message);
-      }
-    } catch (e) {
-      console.warn("deleteWords exception:", e);
-    }
+      await supabase.from('words').delete().in('id', ids);
+    } catch {}
   },
 
-  async renameCustomSet(oldName: string, newName: string): Promise<void> {
+  async renameCustomSet(oldName: string, newName: string, userId?: string): Promise<void> {
+    const uid = userId || (await supabase.auth.getSession()).data.session?.user?.id;
+    let query = supabase.from('words').update({ set_name: newName }).eq('set_name', oldName);
+    if (uid) {
+      query = query.eq('user_id', uid);
+    }
+    const { error } = await query;
+    if (error) throw error;
+
     const current = getLocalWords();
     setLocalWords(current.map(w => w.set_name === oldName ? { ...w, set_name: newName } : w));
-    await supabase.from('words').update({ set_name: newName }).eq('set_name', oldName);
   },
 
-  async deleteCustomSet(setName: string): Promise<void> {
+  async deleteCustomSet(setName: string, userId?: string): Promise<void> {
+    const uid = userId || (await supabase.auth.getSession()).data.session?.user?.id;
+    let query = supabase.from('words').delete().eq('set_name', setName);
+    if (uid) {
+      query = query.eq('user_id', uid);
+    }
+    const { error } = await query;
+    if (error) throw error;
+
     setLocalWords(getLocalWords().filter(w => !w.set_name || w.set_name !== setName));
-    await supabase.from('words').delete().eq('set_name', setName);
   },
 
   // User Progress Methods for Flashcards ("Öğrendim / Öğrenmedim / Biliyorum")
@@ -335,8 +341,10 @@ export const wordService = {
       const progressMap: Record<string, WordProgressStatus> = existingStr ? JSON.parse(existingStr) : {};
       progressMap[wordId] = status;
       localStorage.setItem(LOCAL_PROGRESS_KEY, JSON.stringify(progressMap));
-    } catch (e) {
-      console.error("Failed to save local word progress:", e);
+    } catch {
+      try {
+        localStorage.removeItem(LOCAL_PROGRESS_KEY);
+      } catch {}
     }
 
     // 2. Supabase DB update if user logged in
@@ -349,9 +357,7 @@ export const wordService = {
           module: 'flashcards',
           updated_at: new Date().toISOString()
         }, { onConflict: 'user_id,word_id,module' });
-      } catch (e) {
-        console.warn("user_progress upsert warning:", e);
-      }
+      } catch {}
     }
   },
 
@@ -360,7 +366,11 @@ export const wordService = {
     try {
       const stored = localStorage.getItem(LOCAL_PROGRESS_KEY);
       if (stored) localProgress = JSON.parse(stored);
-    } catch (e) {}
+    } catch {
+      try {
+        localStorage.removeItem(LOCAL_PROGRESS_KEY);
+      } catch {}
+    }
 
     if (userId) {
       try {
@@ -379,9 +389,7 @@ export const wordService = {
           localStorage.setItem(LOCAL_PROGRESS_KEY, JSON.stringify(merged));
           return merged;
         }
-      } catch (e) {
-        console.warn("Error fetching remote user progress:", e);
-      }
+      } catch {}
     }
 
     return localProgress;

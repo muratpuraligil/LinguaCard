@@ -1,4 +1,4 @@
-# LinguaCard PRD (Product Requirements Document) - v1.2.48 (12 Aralık 2026)
+# LinguaCard PRD (Product Requirements Document) - v1.2.49 (12 Aralık 2026)
 
 ## 1. Vizyon ve Hedef
 LinguaCard, kullanıcıların kendi çalışma materyallerini (kitaplar, makaleler, videolar, PDF'ler veya kopyalanmış metinler) dijital çalışma kartlarına dönüştürmelerini sağlayan, Yapay Zeka (AI) destekli kişisel bir dil geliştirme ekosistemidir.
@@ -178,7 +178,7 @@ Temel hedef; statik ve sıkıcı "hazır kelime listeleri" yerine, kullanıcın�
 
 ## 4. Teknik Altyapı
 - **Frontend:** React 19 + Vite (Performance-first).
-- **Veritabanı & Auth:** Supabase (Real-time data, RLS & secure authentication). 30 Ekim 2026 Supabase PostgREST güvenlik güncellemesi gereğince tüm public tablolar (`words`, `user_progress`) için `anon`, `authenticated` ve `service_role` rolleri açık `GRANT` direktifleriyle güvenceye alınmıştır. Ayrıca `words` tablosundaki yetkisiz anonim `INSERT` politikası kaldırılarak (`database/migrations/harden_words_rls_and_grants.sql`) `anon` rolü yalnızca okuma (`SELECT`) ile sınırlandırılmış; `Users can modify their own words` politikası `WITH CHECK (auth.uid() = user_id)` ile sıkılaştırılmıştır.
+- **Veritabanı & Auth:** Supabase (Real-time data, RLS & secure authentication). İstemci tarafı bağlantı bilgileri ortam değişkenlerinden (`VITE_SUPABASE_URL`, `VITE_SUPABASE_ANON_KEY`, `.env.example` şablonuyla) okunur ve canlı veri şemasıyla (`word_en`, `word_tr`, `example_sentence_en`, `example_sentence_tr`, `custom_set_id`) `database/SUPABASE_SETUP.sql` birebir eşleştirilmiştir. 30 Ekim 2026 Supabase PostgREST güvenlik güncellemesi gereğince tüm public tablolar (`words`, `user_progress`) için `anon`, `authenticated` ve `service_role` rolleri açık `GRANT` direktifleriyle güvenceye alınmıştır. Ayrıca `words` tablosundaki yetkisiz anonim `INSERT` politikası kaldırılarak (`database/migrations/harden_words_rls_and_grants.sql`) `anon` rolü yalnızca okuma (`SELECT`) ile sınırlandırılmış; `Users can modify their own words` politikası `WITH CHECK (auth.uid() = user_id)` ile sıkılaştırılmış, özel set silme/yeniden adlandırma sorguları sahiplik (`user_id`) ve hata denetimiyle güçlendirilmiştir.
 - **Edge Function Güvenliği (`analyze-image`):** İstekler `Authorization: Bearer <JWT>` üzerinden `/auth/v1/user` ile doğrulanır; wildcard CORS (`*`) yerine izin verilen origin listesi (`https://muratpuraligil.github.io` ve localhost) uygulanır. Emekli modeller (`gemini-2.0-flash`, `gemini-1.5-*`) yerine aktif `gemini-2.5-flash` / `gemini-2.5-flash-lite` / `gemini-flash-latest` kullanılır, API anahtarı `x-goog-api-key` başlığında taşınır, metin/görsel boyut ve MIME sınırları ile `AbortController` zaman aşımı uygulanır. İstemci tarafı `geminiService.ts` yalnızca `DEV` ortamında çalışacak şekilde sınırlandırılmış, `vite.config.ts` içindeki `process.env.API_KEY` define bloğu kaldırılmıştır. Ayrıca `ArchiveModal` başlığı `"Arşiv'e Gönder"` ve onay butonu `"Evet"` olarak sadeleştirilmiştir.
 - **Veri Şeması:** `words` (`category`, `word_type`, `set_name`, `user_id`), `user_progress` (`word_id`, `user_id`, `status`, `module`).
 - **Ses & Arka Plan Medya Motoru:** Web Speech API (`speechSynthesis`), HTML5 Audio (`audioStudyService`), Silent Keep-Alive Loop (arka planda dondurma engeli), Media Session API (`navigator.mediaSession`).
@@ -187,7 +187,7 @@ Temel hedef; statik ve sıkıcı "hazır kelime listeleri" yerine, kullanıcın�
 
 ### 4.1. Geliştirici Standartları ve Entegre Kalite Yetenekleri
 - **Kaizen (Sürekli İyileştirme):** Kademeli, güvenli ve test edilmiş refactoring adımları; ölü kodların ve gereksiz bağımlılıkların düzenli temizliği.
-- **Bellek Sızıntısı Önleme (Memory Leak Prevention):** Tüm bileşenlerde (`FlashcardMode`, `SentenceMode`, `QuizMode`, `LibraryPracticeScreen`, `CustomSetStudyMode`, `WordList`, `UploadModal`) unmount anında `speechSynthesis.cancel()`, `clearTimeout`, `URL.revokeObjectURL` ve event listener cleanup güvencesi.
+- **Bellek Sızıntısı Önleme (Memory Leak Prevention):** Tüm bileşenlerde (`FlashcardMode`, `SentenceMode`, `QuizMode`, `LibraryPracticeScreen`, `CustomSetStudyMode`, `WordList`, `UploadModal`) unmount anında `speechSynthesis.cancel()`, `clearTimeout` (otomatik boyutlandırma, odak geçişi ve cevap gösterme sayaçları dahil), `cancelAnimationFrame` (`confettiRafRef`), `URL.revokeObjectURL` ve event listener cleanup güvencesi; ayrıca üretim bileşen/servislerinde sıfır `console.error`/`console.warn` sızıntısı ve sıfıra bölünme / null indeks sınır korumaları sağlanmıştır.
 - **Ürün ve Arayüz Tasarımı (Product & Frontend Design):** Apple seviyesinde karanlık neon estetiği, dokunsal mikro geri bildirimler (`active:scale-95`), WCAG AA kontrast ve yönlendirici boş durum tasarımları.
 - **Hindsight Memory:** Ajan deneyimleri ve mimari kararların `docs/HINDSIGHT_MEMORY.md` üzerinden kalıcı saklanması.
 - **Test Güdümlü Geliştirme (TDD) & E2E Testleri:** Yeni özellik ve hata düzeltmelerinde RED-GREEN-REFACTOR döngüsü; `e2e` runner ile modern agentic ve deterministik E2E testleri (`tests/login.e2e.ts`, `tests/flashcards.e2e.ts`, `tests/quiz.e2e.ts`, `tests/sentencePractice.e2e.ts`, `tests/example.e2e.ts`). Supabase kimlik doğrulama akışı, Flaşkart modu, Quiz çözümü, Cümle kütüphanesi ve anasayfa navigasyon kontrolleri otomatik test güvencesi altındadır. Toplu regresyon testleri `npm run e2e-regresyon` veya `/e2e-regresyon` ile tek komutla koşturulabilir.
@@ -202,7 +202,7 @@ Temel hedef; statik ve sıkıcı "hazır kelime listeleri" yerine, kullanıcın�
 ---
 
 ## 6. Sürüm Takibi ve Release Yönetimi
-- **Aktif Lokal Sürüm:** `v1.2.48` (12 Aralık 2026)
+- **Aktif Lokal Sürüm:** `v1.2.49` (12 Aralık 2026)
 - **Hedef Sürüm Kilometre Taşı (Milestone):** `v1.2.0` (A1-C2 Tam Kütüphane, Hands-Free Dinleme Modu, Bağımsız Hafıza ve Mobil Responsive Paketi)
 - **Sürüm Formatı:** `vX.Y.Z - DDMMYY`
 - **Otomatik Artış:** Yerelde yeni bir özellik geliştirildiğinde veya fix yapıldığında versiyon numarası mutlaka artırılır ve tarih damgası güncellenir. Sürüm `1.0.99` değerine ulaştıktan sonra `1.2.0` şeklinde devam eder.

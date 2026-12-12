@@ -26,10 +26,18 @@ const LibraryScreen: React.FC<LibraryScreenProps> = ({ onExit, onSelectSet, onRa
         let enTrCount = 0;
 
         if (trEnStr) {
-          try { trEnCount = Object.keys(JSON.parse(trEnStr)).length; } catch {}
+          try {
+            trEnCount = Object.keys(JSON.parse(trEnStr)).length;
+          } catch {
+            localStorage.removeItem(`library_completed_${set.id}_TR_EN`);
+          }
         }
         if (enTrStr) {
-          try { enTrCount = Object.keys(JSON.parse(enTrStr)).length; } catch {}
+          try {
+            enTrCount = Object.keys(JSON.parse(enTrStr)).length;
+          } catch {
+            localStorage.removeItem(`library_completed_${set.id}_EN_TR`);
+          }
         }
 
         // Eski format desteği (Migration için)

@@ -8,10 +8,11 @@ CREATE EXTENSION IF NOT EXISTS "uuid-ossp";
 CREATE TABLE IF NOT EXISTS public.words (
   id uuid DEFAULT gen_random_uuid() PRIMARY KEY,
   user_id uuid REFERENCES auth.users(id) ON DELETE CASCADE,
-  word text NOT NULL,
-  meaning text NOT NULL,
-  example_sentence text,
-  translation text,
+  word_en text NOT NULL,
+  word_tr text NOT NULL,
+  example_sentence_en text,
+  example_sentence_tr text,
+  custom_set_id uuid,
   level text,
   set_name text,
   is_archived boolean DEFAULT false,
@@ -21,6 +22,7 @@ CREATE TABLE IF NOT EXISTS public.words (
 );
 
 -- Kolonların mevcut veritabanında eksik olma ihtimaline karşı ekleme
+ALTER TABLE public.words ADD COLUMN IF NOT EXISTS custom_set_id uuid;
 ALTER TABLE public.words ADD COLUMN IF NOT EXISTS category text;
 ALTER TABLE public.words ADD COLUMN IF NOT EXISTS word_type text;
 ALTER TABLE public.words ADD COLUMN IF NOT EXISTS is_archived boolean DEFAULT false;

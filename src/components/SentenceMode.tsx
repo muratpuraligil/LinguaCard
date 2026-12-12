@@ -1,5 +1,5 @@
 
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useMemo } from 'react';
 import { Word, LanguageDirection } from '../types';
 import { isMatch, isDuplicateWord } from '../utils/stringUtils';
 import { Check, X, RefreshCw, Type, Languages, ArrowLeft, Volume2, Sparkles, ChevronLeft, ChevronRight, Trophy, BookOpen, Zap, Info, Plus } from 'lucide-react';
@@ -21,18 +21,34 @@ interface SentenceModeProps {
 }
 
 const SentenceMode: React.FC<SentenceModeProps> = ({ words, onExit, onGoToFlashcards, onGoToQuiz, onRestartSentences, onRegenerate, onWordAdded, showToast, existingWords = [], userId }) => {
+    const validWords = useMemo(
+        () => words.filter(w => w.example_sentence && w.example_sentence.length > 3),
+        [words]
+    );
+
     const [finished, setFinished] = useState(false);
     const [showResetConfirm, setShowResetConfirm] = useState(false);
     const [currentIndex, setCurrentIndex] = useState(() => {
         const saved = localStorage.getItem('lingua_sentence_index');
-        return saved ? Math.min(parseInt(saved), words.length - 1) : 0;
+        const parsed = saved ? parseInt(saved, 10) : 0;
+        if (!Number.isFinite(parsed) || parsed < 0) return 0;
+        if (validWords.length === 0) return 0;
+        return Math.min(parsed, validWords.length - 1);
     });
 
     // Kullanıcının en uzak ulaştığı (doğruladığı) index'i takip et
     const [maxReachedIndex, setMaxReachedIndex] = useState(() => {
         const saved = localStorage.getItem('lingua_sentence_max_reached');
-        return saved ? parseInt(saved) : 0;
+        const parsed = saved ? parseInt(saved, 10) : 0;
+        if (!Number.isFinite(parsed) || parsed < 0) return 0;
+        return validWords.length > 0 ? Math.min(parsed, validWords.length - 1) : 0;
     });
+
+    useEffect(() => {
+        if (validWords.length > 0 && currentIndex >= validWords.length) {
+            setCurrentIndex(validWords.length - 1);
+        }
+    }, [validWords.length, currentIndex]);
 
     const [userInput, setUserInput] = useState('');
     const [status, setStatus] = useState<'IDLE' | 'CORRECT' | 'WRONG'>('IDLE');
@@ -63,7 +79,7 @@ const SentenceMode: React.FC<SentenceModeProps> = ({ words, onExit, onGoToFlashc
 
       setIsAddingWord(true);
       try {
-        const { data: { session } } = await supabase!.auth.getSession();
+        const { data: { session } } = await supabase.auth.getSession();
         
         let english = selectedWord;
         let turkish = '';
@@ -120,7 +136,6 @@ const SentenceMode: React.FC<SentenceModeProps> = ({ words, onExit, onGoToFlashc
         setStatus('IDLE');
     }, [direction, userId]);
 
-    const validWords = words.filter(w => w.example_sentence && w.example_sentence.length > 3);
     const currentWord = validWords[currentIndex];
 
     useEffect(() => {
@@ -179,6 +194,7 @@ const SentenceMode: React.FC<SentenceModeProps> = ({ words, onExit, onGoToFlashc
     };
 
     const speak = () => {
+        if (!currentWord) return;
         window.speechSynthesis.cancel();
         // Always speak English sentence as requested
         const textToSpeak = currentWord.example_sentence;
@@ -272,7 +288,7 @@ const SentenceMode: React.FC<SentenceModeProps> = ({ words, onExit, onGoToFlashc
     const promptText = direction === LanguageDirection.TR_EN ? currentWord.turkish_sentence : currentWord.example_sentence;
     const targetText = direction === LanguageDirection.TR_EN ? currentWord.example_sentence : currentWord.turkish_sentence;
 
-    const progressPercent = ((currentIndex + 1) / validWords.length) * 100;
+    const progressPercent = validWords.length > 0 ? ((currentIndex + 1) / validWords.length) * 100 : 0;
 
     // İleri butonunun aktiflik durumu
     const canGoForward = currentIndex < maxReachedIndex && currentIndex < validWords.length - 1;

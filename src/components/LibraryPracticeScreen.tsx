@@ -20,6 +20,8 @@ interface LibraryPracticeScreenProps {
   userId?: string;
 }
 
+const REVEAL_CONFIRM_TIMEOUT_MS = 3000;
+
 const LibraryPracticeScreen: React.FC<LibraryPracticeScreenProps> = ({ set, onExit, onGoHome, onGoToFlashcards, onGoToQuiz, onRegenerate, onWordAdded, showToast, existingWords = [], userId }) => {
   const [direction, setDirection] = useState<LanguageDirection>(LanguageDirection.TR_EN);
   
@@ -38,6 +40,9 @@ const LibraryPracticeScreen: React.FC<LibraryPracticeScreenProps> = ({ set, onEx
   const [activeInfoIndex, setActiveInfoIndex] = useState(0);
   
   const inputRefs = useRef<{ [key: string]: HTMLTextAreaElement | null }>({});
+  const resizeInputTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const focusNextTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const revealTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   useEffect(() => {
     const timer = setInterval(() => {
@@ -75,20 +80,32 @@ const LibraryPracticeScreen: React.FC<LibraryPracticeScreenProps> = ({ set, onEx
             initialCompleted[s.id] = true;
           }
         });
-      } catch {}
+      } catch {
+        localStorage.removeItem(`library_completed_${set.id}_${direction}`);
+      }
       setCompleted(initialCompleted);
     } else {
       setCompleted({});
     }
 
     if (savedInputsStr) {
-      try { setInputs(JSON.parse(savedInputsStr)); } catch {}
+      try {
+        setInputs(JSON.parse(savedInputsStr));
+      } catch {
+        localStorage.removeItem(`library_inputs_${set.id}_${direction}`);
+        setInputs({});
+      }
     } else {
       setInputs({});
     }
 
     if (savedWrongStr) {
-      try { setWrongInputs(JSON.parse(savedWrongStr)); } catch {}
+      try {
+        setWrongInputs(JSON.parse(savedWrongStr));
+      } catch {
+        localStorage.removeItem(`library_wrong_${set.id}_${direction}`);
+        setWrongInputs({});
+      }
     } else {
       setWrongInputs({});
     }
@@ -122,6 +139,9 @@ const LibraryPracticeScreen: React.FC<LibraryPracticeScreenProps> = ({ set, onEx
     return () => {
       window.removeEventListener('scroll', handleScroll);
       window.speechSynthesis.cancel();
+      if (resizeInputTimerRef.current) clearTimeout(resizeInputTimerRef.current);
+      if (focusNextTimerRef.current) clearTimeout(focusNextTimerRef.current);
+      if (revealTimerRef.current) clearTimeout(revealTimerRef.current);
     };
   }, []);
 
@@ -180,15 +200,18 @@ const LibraryPracticeScreen: React.FC<LibraryPracticeScreenProps> = ({ set, onEx
     }
 
     // Auto-resize the textarea
-    setTimeout(() => {
+    if (resizeInputTimerRef.current) clearTimeout(resizeInputTimerRef.current);
+    resizeInputTimerRef.current = setTimeout(() => {
       const el = inputRefs.current[sentenceId];
       if (el) {
         el.style.height = 'auto';
         el.style.height = `${el.scrollHeight}px`;
       }
+      resizeInputTimerRef.current = null;
     }, 0);
 
-    const sentence = set.sentences.find(s => s.id === sentenceId)!;
+    const sentence = set.sentences.find(s => s.id === sentenceId);
+    if (!sentence) return;
     const targetText = direction === LanguageDirection.TR_EN ? sentence.english : sentence.turkish;
     
     if (isMatch(input, targetText)) {
@@ -206,8 +229,10 @@ const LibraryPracticeScreen: React.FC<LibraryPracticeScreenProps> = ({ set, onEx
         for (let i = currentIndex + 1; i < set.sentences.length; i++) {
           const nextId = set.sentences[i].id;
           if (!newCompleted[nextId]) {
-            setTimeout(() => {
+            if (focusNextTimerRef.current) clearTimeout(focusNextTimerRef.current);
+            focusNextTimerRef.current = setTimeout(() => {
               inputRefs.current[nextId]?.focus();
+              focusNextTimerRef.current = null;
             }, 100);
             break;
           }
@@ -219,7 +244,8 @@ const LibraryPracticeScreen: React.FC<LibraryPracticeScreenProps> = ({ set, onEx
   const handleKeyDown = (e: React.KeyboardEvent<HTMLTextAreaElement>, sentenceId: string) => {
     if (e.key === 'Enter') {
       const input = inputs[sentenceId] || '';
-      const sentence = set.sentences.find(s => s.id === sentenceId)!;
+      const sentence = set.sentences.find(s => s.id === sentenceId);
+      if (!sentence) return;
       const targetText = direction === LanguageDirection.TR_EN ? sentence.english : sentence.turkish;
       
       if (input.trim() === '') return;
@@ -484,7 +510,7 @@ const LibraryPracticeScreen: React.FC<LibraryPracticeScreenProps> = ({ set, onEx
       <div className="sticky top-0 left-0 w-full h-1.5 bg-zinc-900 z-50">
         <div 
           className="h-full bg-gradient-to-r from-blue-600 to-indigo-500 transition-all duration-500 ease-out"
-          style={{ width: `${(completedCount / set.sentences.length) * 100}%` }}
+          style={{ width: `${set.sentences.length > 0 ? (completedCount / set.sentences.length) * 100 : 0}%` }}
         ></div>
       </div>
 
@@ -642,12 +668,19 @@ const LibraryPracticeScreen: React.FC<LibraryPracticeScreenProps> = ({ set, onEx
 
                                         <button 
                                             onClick={() => {
+                                                if (revealTimerRef.current) {
+                                                    clearTimeout(revealTimerRef.current);
+                                                    revealTimerRef.current = null;
+                                                }
                                                 if (confirmRevealId === sentence.id) {
                                                     handleReveal(sentence.id, targetText);
                                                     setConfirmRevealId(null);
                                                 } else {
                                                     setConfirmRevealId(sentence.id);
-                                                    setTimeout(() => setConfirmRevealId(null), 3000);
+                                                    revealTimerRef.current = setTimeout(() => {
+                                                        setConfirmRevealId(null);
+                                                        revealTimerRef.current = null;
+                                                    }, REVEAL_CONFIRM_TIMEOUT_MS);
                                                 }
                                             }}
                                             className={`p-1.5 rounded-lg transition-all ${confirmRevealId === sentence.id ? 'bg-emerald-500/20 text-emerald-400 shadow-[0_0_10px_rgba(52,211,153,0.3)]' : 'text-slate-500 hover:bg-white/10 hover:text-yellow-500'}`}
