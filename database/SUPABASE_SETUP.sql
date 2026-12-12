@@ -39,13 +39,8 @@ BEGIN
             FOR SELECT USING (user_id IS NULL);
     END IF;
 
-    -- Global kütüphane kelimelerini ekleme izni
-    IF NOT EXISTS (
-        SELECT 1 FROM pg_policies WHERE tablename = 'words' AND policyname = 'Allow public insert of global library words'
-    ) THEN
-        CREATE POLICY "Allow public insert of global library words" ON public.words
-            FOR INSERT WITH CHECK (user_id IS NULL);
-    END IF;
+    -- Global kütüphane kelimelerine anonim/genel ekleme iznini kaldır (yalnızca service_role ekleyebilir)
+    DROP POLICY IF EXISTS "Allow public insert of global library words" ON public.words;
 
     -- Kullanıcılar kendi kelimelerini görebilsin
     IF NOT EXISTS (
@@ -56,12 +51,11 @@ BEGIN
     END IF;
 
     -- Kullanıcılar kendi kelimelerini ekleyebilsin, güncelleyebilsin ve silebilsin
-    IF NOT EXISTS (
-        SELECT 1 FROM pg_policies WHERE tablename = 'words' AND policyname = 'Users can modify their own words'
-    ) THEN
-        CREATE POLICY "Users can modify their own words" ON public.words
-            FOR ALL USING (auth.uid() = user_id);
-    END IF;
+    DROP POLICY IF EXISTS "Users can modify their own words" ON public.words;
+    CREATE POLICY "Users can modify their own words" ON public.words
+        FOR ALL TO authenticated
+        USING (auth.uid() = user_id)
+        WITH CHECK (auth.uid() = user_id);
 END $$;
 
 
@@ -132,8 +126,9 @@ END $$;
 -- Supabase, 30 Ekim tarihinden itibaren public şemasındaki tablolara otomatik API erişim yetkisi vermeyi durduruyor.
 -- Bu sebeple istemcilerin (supabase-js) erişebilmesi için açık GRANT komutları zorunludur:
 
--- 'words' tablosu izinleri
-GRANT SELECT, INSERT ON public.words TO anon;
+-- 'words' tablosu izinleri (anon yalnızca global kütüphaneyi okuyabilir; yazma yasaktır)
+REVOKE INSERT, UPDATE, DELETE ON public.words FROM anon;
+GRANT SELECT ON public.words TO anon;
 GRANT SELECT, INSERT, UPDATE, DELETE ON public.words TO authenticated;
 GRANT ALL ON public.words TO service_role;
 

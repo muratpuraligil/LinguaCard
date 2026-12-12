@@ -14,12 +14,8 @@ BEGIN
             FOR SELECT USING (user_id IS NULL);
     END IF;
 
-    IF NOT EXISTS (
-        SELECT 1 FROM pg_policies WHERE tablename = 'words' AND policyname = 'Allow public insert of global library words'
-    ) THEN
-        CREATE POLICY "Allow public insert of global library words" ON words
-            FOR INSERT WITH CHECK (user_id IS NULL);
-    END IF;
+    -- Anonim/genel global kütüphane yazma izni güvenlik gereği kaldırıldı
+    DROP POLICY IF EXISTS "Allow public insert of global library words" ON words;
 END $$;
 
 -- 3. Create user_progress table for tracking flashcards / learning status
@@ -55,7 +51,8 @@ BEGIN
 END $$;
 
 -- 4. Explicit GRANT permissions for PostgREST Data API exposure (Required starting October 30, 2026)
-GRANT SELECT, INSERT ON public.words TO anon;
+REVOKE INSERT, UPDATE, DELETE ON public.words FROM anon;
+GRANT SELECT ON public.words TO anon;
 GRANT SELECT, INSERT, UPDATE, DELETE ON public.words TO authenticated;
 GRANT ALL ON public.words TO service_role;
 

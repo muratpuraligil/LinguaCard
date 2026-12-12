@@ -1,4 +1,4 @@
-# LinguaCard PRD (Product Requirements Document) - v1.2.43 (14 Kasım 2026)
+# LinguaCard PRD (Product Requirements Document) - v1.2.44 (12 Aralık 2026)
 
 ## 1. Vizyon ve Hedef
 LinguaCard, kullanıcıların kendi çalışma materyallerini (kitaplar, makaleler, videolar, PDF'ler veya kopyalanmış metinler) dijital çalışma kartlarına dönüştürmelerini sağlayan, Yapay Zeka (AI) destekli kişisel bir dil geliştirme ekosistemidir.
@@ -177,7 +177,8 @@ Temel hedef; statik ve sıkıcı "hazır kelime listeleri" yerine, kullanıcın�
 
 ## 4. Teknik Altyapı
 - **Frontend:** React 19 + Vite (Performance-first).
-- **Veritabanı & Auth:** Supabase (Real-time data, RLS & secure authentication). 30 Ekim 2026 Supabase PostgREST güvenlik güncellemesi gereğince tüm public tablolar (`words`, `user_progress`) için `anon`, `authenticated` ve `service_role` rolleri açık `GRANT` direktifleriyle güvenceye alınmıştır.
+- **Veritabanı & Auth:** Supabase (Real-time data, RLS & secure authentication). 30 Ekim 2026 Supabase PostgREST güvenlik güncellemesi gereğince tüm public tablolar (`words`, `user_progress`) için `anon`, `authenticated` ve `service_role` rolleri açık `GRANT` direktifleriyle güvenceye alınmıştır. Ayrıca `words` tablosundaki yetkisiz anonim `INSERT` politikası kaldırılarak (`database/migrations/harden_words_rls_and_grants.sql`) `anon` rolü yalnızca okuma (`SELECT`) ile sınırlandırılmış; `Users can modify their own words` politikası `WITH CHECK (auth.uid() = user_id)` ile sıkılaştırılmıştır.
+- **Edge Function Güvenliği (`analyze-image`):** İstekler `Authorization: Bearer <JWT>` üzerinden `/auth/v1/user` ile doğrulanır; wildcard CORS (`*`) yerine izin verilen origin listesi (`https://muratpuraligil.github.io` ve localhost) uygulanır. Emekli modeller (`gemini-2.0-flash`, `gemini-1.5-*`) yerine aktif `gemini-2.5-flash` / `gemini-2.5-flash-lite` / `gemini-flash-latest` kullanılır, API anahtarı `x-goog-api-key` başlığında taşınır, metin/görsel boyut ve MIME sınırları ile `AbortController` zaman aşımı uygulanır.
 - **Veri Şeması:** `words` (`category`, `word_type`, `set_name`, `user_id`), `user_progress` (`word_id`, `user_id`, `status`, `module`).
 - **Ses & Arka Plan Medya Motoru:** Web Speech API (`speechSynthesis`), HTML5 Audio (`audioStudyService`), Silent Keep-Alive Loop (arka planda dondurma engeli), Media Session API (`navigator.mediaSession`).
 - **Yapay Zeka:** Google Gemini AI (Google Generative AI SDK).
@@ -200,7 +201,7 @@ Temel hedef; statik ve sıkıcı "hazır kelime listeleri" yerine, kullanıcın�
 ---
 
 ## 6. Sürüm Takibi ve Release Yönetimi
-- **Aktif Lokal Sürüm:** `v1.2.42` (10 Kasım 2026)
+- **Aktif Lokal Sürüm:** `v1.2.44` (12 Aralık 2026)
 - **Hedef Sürüm Kilometre Taşı (Milestone):** `v1.2.0` (A1-C2 Tam Kütüphane, Hands-Free Dinleme Modu, Bağımsız Hafıza ve Mobil Responsive Paketi)
 - **Sürüm Formatı:** `vX.Y.Z - DDMMYY`
 - **Otomatik Artış:** Yerelde yeni bir özellik geliştirildiğinde veya fix yapıldığında versiyon numarası mutlaka artırılır ve tarih damgası güncellenir. Sürüm `1.0.99` değerine ulaştıktan sonra `1.2.0` şeklinde devam eder.
