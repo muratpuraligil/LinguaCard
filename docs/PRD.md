@@ -1,4 +1,4 @@
-# LinguaCard PRD (Product Requirements Document) - v1.2.47 (12 Aralık 2026)
+# LinguaCard PRD (Product Requirements Document) - v1.2.48 (12 Aralık 2026)
 
 ## 1. Vizyon ve Hedef
 LinguaCard, kullanıcıların kendi çalışma materyallerini (kitaplar, makaleler, videolar, PDF'ler veya kopyalanmış metinler) dijital çalışma kartlarına dönüştürmelerini sağlayan, Yapay Zeka (AI) destekli kişisel bir dil geliştirme ekosistemidir.
@@ -27,7 +27,7 @@ Temel hedef; statik ve sıkıcı "hazır kelime listeleri" yerine, kullanıcın�
       - 600ms'lik debounce süresiyle arka planda Supabase `public.user_study_state` tablosuna (`user_id, state JSONB, updated_at`) kesintisiz yedekleme yapılır. Seviye değişimi veya modül kapatma anlarında `saveStateBulk` ile anlık senkronizasyon garanti edilir.
     - **Otomatik Karşılama ve Eşitleme (Auto-Resume on Mobile):** Kullanıcı mobil cihazda oturum açtığında veya sayfayı açtığında Supabase'deki en son ilerleme otomatik olarak çekilir (`syncRemoteToLocal`); PC'de kalınan set (örneğin 6. set) ve kart doğrudan mobil ekrana yüklenir.
     - **Cümle Kütüphanesi ve Özel Setler Çapraz Cihaz Senkronizasyonu (Library & Sentence Practice Sync):**
-      - Cümle Kütüphanesi (`LibraryPracticeScreen` ve `LibraryScreen`), Özel Setler (`CustomSetStudyMode`) ve Cümle Antrenmanı (`SentenceMode`) ilerlemeleri (`library_completed_`, `library_inputs_`, `library_wrong_`, `lingua_set_progress_`, `lingua_sentence_index`) `userStateService` ile Supabase bulut senkronizasyonuna tam entegre edilmiştir.
+      - Cümle Kütüphanesi (`LibraryPracticeScreen` ve `LibraryScreen`), Özel Setler (`CustomSetStudyMode`) ve Cümle Antrenmanı (`SentenceMode`) ilerlemeleri (`library_completed_`, `library_inputs_`, `library_wrong_`, `lingua_set_progress_`, `lingua_set_pref_`, `lingua_sentence_index`) `userStateService` ile Supabase bulut senkronizasyonuna tam entegre edilmiştir. Ayrıca rastgele karma sette (`handleRandomLibrarySet`) cümle ID çözümlemesi `extractBaseSentenceId` ve `origSentenceId` ile güvenilir hale getirilerek güncel cümle çevirilerinin her yeniden yüklemede eksiksiz eşitlenmesi sağlanmıştır.
       - **Yetkili Bulut Durumu & Sıfırlama Koruması (Authoritative Cloud State & Reset Safety):** Bir sette sıfırlama yapılıp ardından yeni cümleler çözüldüğünde (örn. PC'de sıfırlayıp 6 cümle çözüldüğünde), diğer cihazın eski yerel önbelleğindeki (10 cümle) verilerin sıfırlamayı ezmesi (cache resurrection) engellenmiştir. Buluttaki en son durum (`user_study_state`) yetkili referans kabul edilir ve tüm cihazlara tam olarak yansıtılır.
       - **Gerçek Zamanlı WebSocket & Anlık Eşitleme (Supabase Realtime & Zero Logout/Login):** Kullanıcının oturumu kapatıp açmasına gerek kalmadan, Supabase Realtime (`subscribeToStudyState`) WebSocket kanalı ve `lingua_study_state_updated` olayı üzerinden PC'de yapılan her ilerleme veya sıfırlama işlemi milisaniyeler içerisinde açık olan mobil tarayıcıya iletilir; ayrıca ekran kilidi açılışında (`visibilitychange`) ve arka plan kontrolünde (8 saniye) anlık senkronizasyon güvenceye alınmıştır.
     - **Şema ve Çevrimdışı Dayanıklılığı (Schema & Offline Resilience):** Supabase tablosunun henüz oluşturulmadığı veya internet bağlantısının olmadığı senaryolarda sistem arayüzü kilitlemeden veya hata vermeden tamamen yerel `localStorage` modunda çalışmaya devam eder.
@@ -202,7 +202,7 @@ Temel hedef; statik ve sıkıcı "hazır kelime listeleri" yerine, kullanıcın�
 ---
 
 ## 6. Sürüm Takibi ve Release Yönetimi
-- **Aktif Lokal Sürüm:** `v1.2.47` (12 Aralık 2026)
+- **Aktif Lokal Sürüm:** `v1.2.48` (12 Aralık 2026)
 - **Hedef Sürüm Kilometre Taşı (Milestone):** `v1.2.0` (A1-C2 Tam Kütüphane, Hands-Free Dinleme Modu, Bağımsız Hafıza ve Mobil Responsive Paketi)
 - **Sürüm Formatı:** `vX.Y.Z - DDMMYY`
 - **Otomatik Artış:** Yerelde yeni bir özellik geliştirildiğinde veya fix yapıldığında versiyon numarası mutlaka artırılır ve tarih damgası güncellenir. Sürüm `1.0.99` değerine ulaştıktan sonra `1.2.0` şeklinde devam eder.

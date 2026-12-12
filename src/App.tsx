@@ -3,7 +3,7 @@ import { AppMode, Word, OcrStatus, FlashcardStudyMode, QuizStudyMode, LibraryLev
 import { wordService, supabase } from './services/supabaseClient';
 import { userStateService } from './services/userStateService';
 import { analyzeImage, analyzeText } from './services/analyzeImage';
-import { getLocalDateString, isDuplicateWord } from './utils/stringUtils';
+import { getLocalDateString, isDuplicateWord, extractBaseSentenceId } from './utils/stringUtils';
 import { compressImage } from './utils/imageCompressor';
 import { parseChallengeUrl } from './utils/challengeUtils';
 import { demoWords } from './services/demoData';
@@ -340,10 +340,10 @@ export default function App() {
                 for (const cat of libraryData) {
                   for (const set of cat.sets) {
                     if (set.id === s.sourceSetId) {
-                      const baseId = s.id ? s.id.split('-')[2] || s.id : s.id;
+                      const baseId = extractBaseSentenceId(s.id, s.origSentenceId);
                       const found = set.sentences.find(orig => orig.id === baseId || orig.id === s.id);
                       if (found) {
-                        return { ...s, turkish: found.turkish, english: found.english };
+                        return { ...s, origSentenceId: baseId, turkish: found.turkish, english: found.english };
                       }
                     }
                   }
@@ -352,6 +352,7 @@ export default function App() {
               return s;
             });
             parsed.sentences = syncedSentences;
+            localStorage.setItem('lingua_active_random_mix', JSON.stringify(parsed));
             setActiveLibrarySet(parsed);
             setMode(AppMode.LIBRARY_PRACTICE);
             return;
@@ -381,6 +382,7 @@ export default function App() {
     
     const selectedSentences = shuffled.slice(0, 34).map((s, idx) => ({
       ...s,
+      origSentenceId: s.id,
       id: `rand-${s.sourceSetId}-${s.id}-${idx}`
     }));
 

@@ -135,3 +135,16 @@ export const isDuplicateWord = (
     return (w.english || '').trim().toLowerCase() === normalized;
   });
 };
+
+export const extractBaseSentenceId = (sentenceId?: string, origSentenceId?: string): string => {
+  if (origSentenceId && origSentenceId.trim()) return origSentenceId.trim();
+  if (!sentenceId) return '';
+  const trimmed = sentenceId.trim();
+  if (trimmed.startsWith('rand-')) {
+    const parts = trimmed.split('-');
+    if (parts.length >= 3) {
+      return parts[parts.length - 2];
+    }
+  }
+  return trimmed;
+};

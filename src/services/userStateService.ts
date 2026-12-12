@@ -11,7 +11,9 @@ const TRACKED_PREFIXES = [
   'library_completed_',
   'library_inputs_',
   'library_wrong_',
-  'lingua_custom_progress_'
+  'lingua_custom_progress_',
+  'lingua_set_progress_',
+  'lingua_set_pref_'
 ];
 
 const TRACKED_EXACT_KEYS = [
