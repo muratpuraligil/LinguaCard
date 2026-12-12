@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useRef, useMemo } from 'react';
-import { LibrarySet, LanguageDirection } from '../types';
+import { LibrarySet, LanguageDirection, Word } from '../types';
 import { isMatch } from '../utils/stringUtils';
 import { ArrowLeft, ArrowUp, Home, Languages, CheckCircle2, Volume2, Trophy, RefreshCw, BookOpen, Zap, Eye, XCircle, X, Info, Plus, Sparkles } from 'lucide-react';
 import { wordService, supabase } from '../services/supabaseClient';
@@ -14,10 +14,12 @@ interface LibraryPracticeScreenProps {
   onGoToFlashcards?: () => void;
   onGoToQuiz?: () => void;
   onRegenerate?: () => void;
+  onWordAdded?: (word: Word) => void;
+  showToast?: (message: string, type?: 'success' | 'error' | 'warning') => void;
   userId?: string;
 }
 
-const LibraryPracticeScreen: React.FC<LibraryPracticeScreenProps> = ({ set, onExit, onGoHome, onGoToFlashcards, onGoToQuiz, onRegenerate, userId }) => {
+const LibraryPracticeScreen: React.FC<LibraryPracticeScreenProps> = ({ set, onExit, onGoHome, onGoToFlashcards, onGoToQuiz, onRegenerate, onWordAdded, showToast, userId }) => {
   const [direction, setDirection] = useState<LanguageDirection>(LanguageDirection.TR_EN);
   
   const [completed, setCompleted] = useState<{ [key: string]: boolean }>({});
@@ -290,19 +292,25 @@ const LibraryPracticeScreen: React.FC<LibraryPracticeScreenProps> = ({ set, onEx
           example_sentence = aiResult.example_sentence || '';
           turkish_sentence = aiResult.turkish_sentence || '';
         }
-      } catch (aiErr) {
-        console.error("AI completion failed, falling back to raw addition", aiErr);
+      } catch {
+        // AI tamamlama başarısız olursa ham kelimeyle devam edilir
       }
 
-      await wordService.addWord({
+      const addedWord = await wordService.addWord({
         english,
         turkish,
         example_sentence,
         turkish_sentence
       }, session?.user?.id);
+      if (addedWord) {
+        onWordAdded?.(addedWord);
+        showToast?.(`"${addedWord.english}" kelimesi listenize eklendi!`, 'success');
+      } else {
+        showToast?.('Kelime eklenirken bir hata oluştu.', 'error');
+      }
       setSelectedWord(null);
-    } catch (e) {
-      console.error("[LibraryPracticeScreen] Failed to add word:", e);
+    } catch {
+      showToast?.('Kelime eklenirken bir hata oluştu.', 'error');
     } finally {
       setIsAddingWord(false);
     }

@@ -14,10 +14,12 @@ interface SentenceModeProps {
     onGoToQuiz?: () => void;
     onRestartSentences?: () => void;
     onRegenerate?: () => void;
+    onWordAdded?: (word: Word) => void;
+    showToast?: (message: string, type?: 'success' | 'error' | 'warning') => void;
     userId?: string;
 }
 
-const SentenceMode: React.FC<SentenceModeProps> = ({ words, onExit, onGoToFlashcards, onGoToQuiz, onRestartSentences, onRegenerate, userId }) => {
+const SentenceMode: React.FC<SentenceModeProps> = ({ words, onExit, onGoToFlashcards, onGoToQuiz, onRestartSentences, onRegenerate, onWordAdded, showToast, userId }) => {
     const [finished, setFinished] = useState(false);
     const [showResetConfirm, setShowResetConfirm] = useState(false);
     const [currentIndex, setCurrentIndex] = useState(() => {
@@ -72,14 +74,22 @@ const SentenceMode: React.FC<SentenceModeProps> = ({ words, onExit, onGoToFlashc
           }
         } catch {}
 
-        await wordService.addWord({
+        const addedWord = await wordService.addWord({
           english,
           turkish,
           example_sentence,
           turkish_sentence
         }, session?.user?.id);
+        if (addedWord) {
+          onWordAdded?.(addedWord);
+          showToast?.(`"${addedWord.english}" kelimesi listenize eklendi!`, 'success');
+        } else {
+          showToast?.('Kelime eklenirken bir hata oluştu.', 'error');
+        }
         setSelectedWord(null);
-      } catch {} finally {
+      } catch {
+        showToast?.('Kelime eklenirken bir hata oluştu.', 'error');
+      } finally {
         setIsAddingWord(false);
       }
     };

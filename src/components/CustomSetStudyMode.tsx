@@ -13,6 +13,7 @@ interface CustomSetStudyModeProps {
     onExit: () => void;
     onGoHome: () => void;
     showToast: (message: string, type?: "success" | "error" | "warning") => void;
+    onWordAdded?: (word: Word) => void;
     onGoToFlashcards?: () => void;
     onGoToQuiz?: () => void;
     userId?: string;
@@ -23,7 +24,7 @@ interface ProgressState {
     status: 'IDLE' | 'CORRECT' | 'WRONG';
 }
 
-const CustomSetStudyMode: React.FC<CustomSetStudyModeProps> = ({ words, onExit, onGoHome, showToast, onGoToFlashcards, onGoToQuiz, userId }) => {
+const CustomSetStudyMode: React.FC<CustomSetStudyModeProps> = ({ words, onExit, onGoHome, showToast, onWordAdded, onGoToFlashcards, onGoToQuiz, userId }) => {
     const setName = words[0]?.set_name || 'default_set';
     
     // DÜZELTME: Varsayılan yön TR_EN (Türkçe -> İngilizce) yapıldı.
@@ -304,18 +305,22 @@ const CustomSetStudyMode: React.FC<CustomSetStudyModeProps> = ({ words, onExit, 
                 }
             }
 
-            await wordService.addWord({
+            const addedWord = await wordService.addWord({
                 english,
                 turkish,
                 example_sentence,
                 turkish_sentence
             }, userId);
 
-            showToast(`"${english}" kelimesi listeye eklendi!`, 'success');
+            if (addedWord) {
+                onWordAdded?.(addedWord);
+                showToast(`"${addedWord.english}" kelimesi listenize eklendi!`, 'success');
+            } else {
+                showToast('Kelime eklenirken bir hata oluştu.', 'error');
+            }
             setSelectionToAdd(null);
-        } catch (e) {
-            console.error("[CustomSetStudyMode] Error adding word:", e);
-            showToast('Bir hata oluştu.', 'error');
+        } catch {
+            showToast('Kelime eklenirken bir hata oluştu.', 'error');
         } finally {
             setIsAddingWord(false);
         }

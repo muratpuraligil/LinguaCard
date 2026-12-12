@@ -52,6 +52,8 @@ interface Toast {
   type: 'success' | 'error' | 'warning';
 }
 
+const TOAST_DURATION_MS = 4000;
+
 const blobToBase64 = (blob: Blob): Promise<string> => {
   return new Promise((resolve, reject) => {
     const reader = new FileReader();
@@ -301,7 +303,19 @@ export default function App() {
       clearTimeout(toastTimeoutRef.current);
     }
     setToast({ message, type });
-    toastTimeoutRef.current = setTimeout(() => setToast(null), 4500);
+    toastTimeoutRef.current = setTimeout(() => setToast(null), TOAST_DURATION_MS);
+  };
+
+  useEffect(() => {
+    return () => {
+      if (toastTimeoutRef.current) {
+        clearTimeout(toastTimeoutRef.current);
+      }
+    };
+  }, []);
+
+  const handleWordAdded = (newWord: Word) => {
+    setWords(prev => [newWord, ...prev.filter(w => w.id !== newWord.id)]);
   };
 
   const handleRandomLibrarySet = (forceNew: boolean = false) => {
@@ -556,11 +570,11 @@ export default function App() {
       
       <div className="flex-1 relative flex flex-col">
         {toast && (
-          <div className="fixed top-8 left-1/2 -translate-x-1/2 z-[10001] animate-fadeIn w-full max-w-lg px-4">
-            <div className={`flex items-center gap-3 px-6 py-4 rounded-3xl border shadow-2xl backdrop-blur-xl ${toast.type === 'success' ? 'bg-emerald-500/10 border-emerald-500/20 text-emerald-400' :
-              toast.type === 'warning' ? 'bg-orange-500/10 border-orange-500/20 text-orange-400' :
-                'bg-red-500/10 border-red-500/20 text-red-400'}`}>
-              <CheckCircle2 size={24} />
+          <div className="fixed top-8 left-1/2 -translate-x-1/2 z-[30000] pointer-events-none animate-fadeIn w-full max-w-lg px-4">
+            <div className={`pointer-events-auto flex items-center gap-3 px-6 py-4 rounded-3xl border bg-zinc-900/95 shadow-2xl backdrop-blur-xl ${toast.type === 'success' ? 'border-emerald-500/35 text-emerald-300' :
+              toast.type === 'warning' ? 'border-amber-500/35 text-amber-300' :
+                'border-red-500/35 text-red-300'}`}>
+              <CheckCircle2 size={24} className="shrink-0" />
               <span className="font-black text-sm flex-1">{toast.message}</span>
               <button onClick={() => setToast(null)} className="p-1 rounded-lg hover:bg-white/10"><X size={16} /></button>
             </div>
@@ -614,7 +628,9 @@ export default function App() {
             onGoToFlashcards={() => { setShowFlashcardSelection(true); setMode(AppMode.HOME); }} 
             onGoToQuiz={() => { setShowQuizSelection(true); setMode(AppMode.HOME); }} 
             onRestartSentences={() => setShowSentenceSelection(true)} 
-            onRegenerate={handleNextSet} 
+            onRegenerate={handleNextSet}
+            onWordAdded={handleWordAdded}
+            showToast={showToast}
             userId={session?.user?.id}
           />
         )}
@@ -640,6 +656,8 @@ export default function App() {
             onGoToFlashcards={() => { setShowFlashcardSelection(true); setMode(AppMode.HOME); }}
             onGoToQuiz={() => { setShowQuizSelection(true); setMode(AppMode.HOME); }}
             onRegenerate={activeLibrarySet.id === 'random-mix' ? () => handleRandomLibrarySet(true) : undefined}
+            onWordAdded={handleWordAdded}
+            showToast={showToast}
             userId={session?.user?.id}
           />
         )}
@@ -673,7 +691,8 @@ export default function App() {
             words={activeCustomSet}
             onExit={() => setMode(AppMode.CUSTOM_SETS)}
             onGoHome={() => setMode(AppMode.HOME)}
-            showToast={(msg, type) => setToast({ message: msg, type: type || 'success' })}
+            showToast={showToast}
+            onWordAdded={handleWordAdded}
             onGoToFlashcards={() => { setShowFlashcardSelection(true); setMode(AppMode.HOME); }}
             onGoToQuiz={() => { setShowQuizSelection(true); setMode(AppMode.HOME); }}
             userId={session?.user?.id}
@@ -720,9 +739,11 @@ export default function App() {
 
             const newWord = await wordService.addWord({ english: en, turkish: tr, example_sentence: finalEx, turkish_sentence: finalTrex }, session?.user?.id);
             if (newWord) {
-              setWords(prev => [newWord, ...prev]);
+              handleWordAdded(newWord);
+              showToast(`"${newWord.english}" kelimesi listenize eklendi!`, 'success');
               return true;
             }
+            showToast('Kelime eklenirken bir hata oluştu.', 'error');
             return false;
           }}
           onDeleteWord={(id) => setWordToDelete(id)}
