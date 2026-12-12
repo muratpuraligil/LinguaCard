@@ -1,4 +1,4 @@
-# LinguaCard PRD (Product Requirements Document) - v1.2.46 (12 Aralık 2026)
+# LinguaCard PRD (Product Requirements Document) - v1.2.47 (12 Aralık 2026)
 
 ## 1. Vizyon ve Hedef
 LinguaCard, kullanıcıların kendi çalışma materyallerini (kitaplar, makaleler, videolar, PDF'ler veya kopyalanmış metinler) dijital çalışma kartlarına dönüştürmelerini sağlayan, Yapay Zeka (AI) destekli kişisel bir dil geliştirme ekosistemidir.
@@ -12,7 +12,7 @@ Temel hedef; statik ve sıkıcı "hazır kelime listeleri" yerine, kullanıcın�
 ### 2.1. Akıllı Veri Girişi (AI Entegrasyonu)
 - **Görüntü İşleme (OCR):** Kitap sayfaları veya notların fotoğraflarından kelime ve cümle ayıklama.
 - **PDF Desteği:** PDF dökümanlarını doğrudan yükleyerek içerik analizi yapabilme.
-- **Kesintisiz Çok Kademeli AI & Yerel Ayrıştırıcı Mimarisi (3-Tier Resilience):** Görsel OCR veya metin yapıştırmalarında (CTRL+V) 1. Kademede Supabase Edge Function (`gemini-2.0-flash`), 2. Kademede İstemci Gemini API (`VITE_GEMINI_API_KEY`), 3. Kademede ise Yerel Metin Ayrıştırıcısı (Local Parser) kesintisiz yedekli çalışır. Sunucu veya API hatalarında kullanıcı asla sonsuz yüklenmede (spinner) kalmaz.
+- **Kesintisiz Çok Kademeli AI & Yerel Ayrıştırıcı Mimarisi (3-Tier Resilience):** Görsel OCR veya metin yapıştırmalarında (CTRL+V) 1. Kademede Supabase Edge Function (`gemini-2.5-flash` / `gemini-2.5-flash-lite` / `gemini-flash-latest`), 2. Kademede yalnızca yerel geliştirme (`import.meta.env.DEV`) ortamıyla sınırlı istemci Gemini API (`x-goog-api-key` başlığıyla), 3. Kademede ise Yerel Metin Ayrıştırıcısı (Local Parser) kesintisiz yedekli çalışır. Üretim paketinde istemci API anahtarı fallback'i kapalıdır ve var olmayan `gemini-3.8-flash` kaldırılmıştır. Sunucu veya API hatalarında kullanıcı asla sonsuz yüklenmede (spinner) kalmaz.
 - **Metin Yapıştırma (CTRL+V):** Panodaki çok satırlı metinleri doğrudan yapıştırarak AI'nın veya yerel ayrıştırıcının bunları tek tek cümle/kelime olarak ayrıştırıp sisteme topluca eklemesi (Çoklu Cümle Analizi).
 - **Akıllı Hızlı Ekleme (Manuel Ekleme - AI ile Tamamla):** Kelime Listesinde yer alan Hızlı Ekle formunda tek kelime (İngilizce veya Türkçe) girilip "AI ile Tamamla" butonuna tıklandığında, AI'nın kelime karşılığını, İngilizce örnek cümleyi ve Türkçe çevirisini otomatik doldurması; kullanıcı "AI ile Tamamla" butonunu kullanmadan "Listeye Kaydet" butonuna bastığında zorunlu alan (`Türkçe Kelime` veya `İngilizce Kelime`) boş bırakılmışsa standart tarayıcı uyarısı yerine yönlendirici özel doğrulama mesajı (`"Lütfen bu alanı doldurun yada AI ile Tamamla ile bilgileri doldurtarak kaydedebilirsiniz."`) gösterilmesi ve alan doldurulduğunda/AI ile tamamlandığında doğrulama durumunun sıfırlanması sağlanmıştır. Ekleme başarılı olduğunda kelime ana listeye anında işlenir ve 4 saniye sonra otomatik kaybolan bildirim (toast) gösterilir; "Listeye Kaydet" işleminde Supabase şemasıyla tam uyumlu kolon yönetimi (`category`/`word_type` temizliği) ve offline-resilient yerel depolama yedeklemesi korunmaktadır.
 - **Akıllı Bağlamsal Ekleme:** Cümleler, Kütüphane ve Özel Set çalışmalarında kelimelere çift tıklandığında AI'nın arka planda otomatik olarak kelime anlamını, örnek cümleyi ve çevirisini üretip kaydetmesi, `handleWordAdded` ile ana sayfa kelime listesini sayfa yenilemeye gerek kalmadan anında güncellemesi ve otomatik kaybolan bildirim (toast) göstermesi sağlanmıştır.
@@ -179,7 +179,7 @@ Temel hedef; statik ve sıkıcı "hazır kelime listeleri" yerine, kullanıcın�
 ## 4. Teknik Altyapı
 - **Frontend:** React 19 + Vite (Performance-first).
 - **Veritabanı & Auth:** Supabase (Real-time data, RLS & secure authentication). 30 Ekim 2026 Supabase PostgREST güvenlik güncellemesi gereğince tüm public tablolar (`words`, `user_progress`) için `anon`, `authenticated` ve `service_role` rolleri açık `GRANT` direktifleriyle güvenceye alınmıştır. Ayrıca `words` tablosundaki yetkisiz anonim `INSERT` politikası kaldırılarak (`database/migrations/harden_words_rls_and_grants.sql`) `anon` rolü yalnızca okuma (`SELECT`) ile sınırlandırılmış; `Users can modify their own words` politikası `WITH CHECK (auth.uid() = user_id)` ile sıkılaştırılmıştır.
-- **Edge Function Güvenliği (`analyze-image`):** İstekler `Authorization: Bearer <JWT>` üzerinden `/auth/v1/user` ile doğrulanır; wildcard CORS (`*`) yerine izin verilen origin listesi (`https://muratpuraligil.github.io` ve localhost) uygulanır. Emekli modeller (`gemini-2.0-flash`, `gemini-1.5-*`) yerine aktif `gemini-2.5-flash` / `gemini-2.5-flash-lite` / `gemini-flash-latest` kullanılır, API anahtarı `x-goog-api-key` başlığında taşınır, metin/görsel boyut ve MIME sınırları ile `AbortController` zaman aşımı uygulanır.
+- **Edge Function Güvenliği (`analyze-image`):** İstekler `Authorization: Bearer <JWT>` üzerinden `/auth/v1/user` ile doğrulanır; wildcard CORS (`*`) yerine izin verilen origin listesi (`https://muratpuraligil.github.io` ve localhost) uygulanır. Emekli modeller (`gemini-2.0-flash`, `gemini-1.5-*`) yerine aktif `gemini-2.5-flash` / `gemini-2.5-flash-lite` / `gemini-flash-latest` kullanılır, API anahtarı `x-goog-api-key` başlığında taşınır, metin/görsel boyut ve MIME sınırları ile `AbortController` zaman aşımı uygulanır. İstemci tarafı `geminiService.ts` yalnızca `DEV` ortamında çalışacak şekilde sınırlandırılmış, `vite.config.ts` içindeki `process.env.API_KEY` define bloğu kaldırılmıştır. Ayrıca `ArchiveModal` başlığı `"Arşiv'e Gönder"` ve onay butonu `"Evet"` olarak sadeleştirilmiştir.
 - **Veri Şeması:** `words` (`category`, `word_type`, `set_name`, `user_id`), `user_progress` (`word_id`, `user_id`, `status`, `module`).
 - **Ses & Arka Plan Medya Motoru:** Web Speech API (`speechSynthesis`), HTML5 Audio (`audioStudyService`), Silent Keep-Alive Loop (arka planda dondurma engeli), Media Session API (`navigator.mediaSession`).
 - **Yapay Zeka:** Google Gemini AI (Google Generative AI SDK).
@@ -202,7 +202,7 @@ Temel hedef; statik ve sıkıcı "hazır kelime listeleri" yerine, kullanıcın�
 ---
 
 ## 6. Sürüm Takibi ve Release Yönetimi
-- **Aktif Lokal Sürüm:** `v1.2.46` (12 Aralık 2026)
+- **Aktif Lokal Sürüm:** `v1.2.47` (12 Aralık 2026)
 - **Hedef Sürüm Kilometre Taşı (Milestone):** `v1.2.0` (A1-C2 Tam Kütüphane, Hands-Free Dinleme Modu, Bağımsız Hafıza ve Mobil Responsive Paketi)
 - **Sürüm Formatı:** `vX.Y.Z - DDMMYY`
 - **Otomatik Artış:** Yerelde yeni bir özellik geliştirildiğinde veya fix yapıldığında versiyon numarası mutlaka artırılır ve tarih damgası güncellenir. Sürüm `1.0.99` değerine ulaştıktan sonra `1.2.0` şeklinde devam eder.

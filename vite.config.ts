@@ -16,7 +16,4 @@ export default defineConfig({
     outDir: 'dist',
     emptyOutDir: true,
   },
-  define: {
-    'process.env.API_KEY': JSON.stringify(process.env.VITE_API_KEY || '')
-  }
 });
