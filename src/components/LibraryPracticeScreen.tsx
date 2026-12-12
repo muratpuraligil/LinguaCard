@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useRef, useMemo } from 'react';
 import { LibrarySet, LanguageDirection, Word } from '../types';
-import { isMatch } from '../utils/stringUtils';
+import { isMatch, isDuplicateWord } from '../utils/stringUtils';
 import { ArrowLeft, ArrowUp, Home, Languages, CheckCircle2, Volume2, Trophy, RefreshCw, BookOpen, Zap, Eye, XCircle, X, Info, Plus, Sparkles } from 'lucide-react';
 import { wordService, supabase } from '../services/supabaseClient';
 import { analyzeText } from '../services/analyzeImage';
@@ -16,10 +16,11 @@ interface LibraryPracticeScreenProps {
   onRegenerate?: () => void;
   onWordAdded?: (word: Word) => void;
   showToast?: (message: string, type?: 'success' | 'error' | 'warning') => void;
+  existingWords?: Word[];
   userId?: string;
 }
 
-const LibraryPracticeScreen: React.FC<LibraryPracticeScreenProps> = ({ set, onExit, onGoHome, onGoToFlashcards, onGoToQuiz, onRegenerate, onWordAdded, showToast, userId }) => {
+const LibraryPracticeScreen: React.FC<LibraryPracticeScreenProps> = ({ set, onExit, onGoHome, onGoToFlashcards, onGoToQuiz, onRegenerate, onWordAdded, showToast, existingWords = [], userId }) => {
   const [direction, setDirection] = useState<LanguageDirection>(LanguageDirection.TR_EN);
   
   const [completed, setCompleted] = useState<{ [key: string]: boolean }>({});
@@ -274,6 +275,12 @@ const LibraryPracticeScreen: React.FC<LibraryPracticeScreenProps> = ({ set, onEx
 
   const confirmAddWord = async () => {
     if (!selectedWord) return;
+    if (isDuplicateWord(existingWords, selectedWord)) {
+      showToast?.(`"${selectedWord}" kelimesi zaten listenizde mevcut!`, 'warning');
+      setSelectedWord(null);
+      return;
+    }
+
     setIsAddingWord(true);
     try {
       const { data: { session } } = await supabase!.auth.getSession();
@@ -294,6 +301,12 @@ const LibraryPracticeScreen: React.FC<LibraryPracticeScreenProps> = ({ set, onEx
         }
       } catch {
         // AI tamamlama başarısız olursa ham kelimeyle devam edilir
+      }
+
+      if (isDuplicateWord(existingWords, english)) {
+        showToast?.(`"${english}" kelimesi zaten listenizde mevcut!`, 'warning');
+        setSelectedWord(null);
+        return;
       }
 
       const addedWord = await wordService.addWord({

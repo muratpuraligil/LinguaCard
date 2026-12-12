@@ -14,12 +14,13 @@ interface WordListProps {
   onAdd: (english: string, turkish: string, example: string, turkish_sentence: string) => Promise<boolean>;
   onOpenUpload: () => void;
   onArchive: (id: string) => void;
+  showToast?: (message: string, type?: 'success' | 'error' | 'warning') => void;
 }
 
 const REQUIRED_FIELD_AI_HINT =
   'Lütfen bu alanı doldurun yada AI ile Tamamla ile bilgileri doldurtarak kaydedebilirsiniz.';
 
-const WordList: React.FC<WordListProps> = ({ words, onDelete, onDeleteByDate, onAdd, onOpenUpload, onArchive }) => {
+const WordList: React.FC<WordListProps> = ({ words, onDelete, onDeleteByDate, onAdd, onOpenUpload, onArchive, showToast }) => {
   const [searchTerm, setSearchTerm] = useState('');
   const [isAdding, setIsAdding] = useState(false);
   const [visibleCount, setVisibleCount] = useState(21);
@@ -131,6 +132,7 @@ const WordList: React.FC<WordListProps> = ({ words, onDelete, onDeleteByDate, on
     const exists = words.some(w => w.english.trim().toLowerCase() === newEng.trim().toLowerCase());
     if (exists) {
       setFormError('Bu kelime zaten listenizde mevcut!');
+      showToast?.(`"${newEng.trim()}" kelimesi zaten listenizde mevcut!`, 'warning');
       return;
     }
 

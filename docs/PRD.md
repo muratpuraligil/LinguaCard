@@ -1,4 +1,4 @@
-# LinguaCard PRD (Product Requirements Document) - v1.2.45 (12 Aralık 2026)
+# LinguaCard PRD (Product Requirements Document) - v1.2.46 (12 Aralık 2026)
 
 ## 1. Vizyon ve Hedef
 LinguaCard, kullanıcıların kendi çalışma materyallerini (kitaplar, makaleler, videolar, PDF'ler veya kopyalanmış metinler) dijital çalışma kartlarına dönüştürmelerini sağlayan, Yapay Zeka (AI) destekli kişisel bir dil geliştirme ekosistemidir.
@@ -16,6 +16,7 @@ Temel hedef; statik ve sıkıcı "hazır kelime listeleri" yerine, kullanıcın�
 - **Metin Yapıştırma (CTRL+V):** Panodaki çok satırlı metinleri doğrudan yapıştırarak AI'nın veya yerel ayrıştırıcının bunları tek tek cümle/kelime olarak ayrıştırıp sisteme topluca eklemesi (Çoklu Cümle Analizi).
 - **Akıllı Hızlı Ekleme (Manuel Ekleme - AI ile Tamamla):** Kelime Listesinde yer alan Hızlı Ekle formunda tek kelime (İngilizce veya Türkçe) girilip "AI ile Tamamla" butonuna tıklandığında, AI'nın kelime karşılığını, İngilizce örnek cümleyi ve Türkçe çevirisini otomatik doldurması; kullanıcı "AI ile Tamamla" butonunu kullanmadan "Listeye Kaydet" butonuna bastığında zorunlu alan (`Türkçe Kelime` veya `İngilizce Kelime`) boş bırakılmışsa standart tarayıcı uyarısı yerine yönlendirici özel doğrulama mesajı (`"Lütfen bu alanı doldurun yada AI ile Tamamla ile bilgileri doldurtarak kaydedebilirsiniz."`) gösterilmesi ve alan doldurulduğunda/AI ile tamamlandığında doğrulama durumunun sıfırlanması sağlanmıştır. Ekleme başarılı olduğunda kelime ana listeye anında işlenir ve 4 saniye sonra otomatik kaybolan bildirim (toast) gösterilir; "Listeye Kaydet" işleminde Supabase şemasıyla tam uyumlu kolon yönetimi (`category`/`word_type` temizliği) ve offline-resilient yerel depolama yedeklemesi korunmaktadır.
 - **Akıllı Bağlamsal Ekleme:** Cümleler, Kütüphane ve Özel Set çalışmalarında kelimelere çift tıklandığında AI'nın arka planda otomatik olarak kelime anlamını, örnek cümleyi ve çevirisini üretip kaydetmesi, `handleWordAdded` ile ana sayfa kelime listesini sayfa yenilemeye gerek kalmadan anında güncellemesi ve otomatik kaybolan bildirim (toast) göstermesi sağlanmıştır.
+- **Mükerrer Kelime Önleme (Duplicate Guard):** Hızlı Ekle (`WordList`, `App.tsx` `onAddWord`), Çift Tıklamayla Ekleme (`LibraryPracticeScreen`, `SentenceMode`, `CustomSetStudyMode` — hem AI çağrısı öncesi hem sonrası) ve AI Toplu Ekleme (`addWordsBulk`) akışlarında `isDuplicateWord` yardımcısıyla aktif listedeki kelimeler büyük/küçük harf duyarsız kontrol edilir; mevcut kelime tekrar eklenmez ve kullanıcıya otomatik kaybolan uyarı bildirimi (`warning` toast) gösterilir. Arşivlenmiş veya başka özel sete ait kelimeler ana liste mükerrerliğine engel olmaz.
 
 ### 2.2. Öğrenme ve Pratik Modülleri
 
@@ -201,7 +202,7 @@ Temel hedef; statik ve sıkıcı "hazır kelime listeleri" yerine, kullanıcın�
 ---
 
 ## 6. Sürüm Takibi ve Release Yönetimi
-- **Aktif Lokal Sürüm:** `v1.2.45` (12 Aralık 2026)
+- **Aktif Lokal Sürüm:** `v1.2.46` (12 Aralık 2026)
 - **Hedef Sürüm Kilometre Taşı (Milestone):** `v1.2.0` (A1-C2 Tam Kütüphane, Hands-Free Dinleme Modu, Bağımsız Hafıza ve Mobil Responsive Paketi)
 - **Sürüm Formatı:** `vX.Y.Z - DDMMYY`
 - **Otomatik Artış:** Yerelde yeni bir özellik geliştirildiğinde veya fix yapıldığında versiyon numarası mutlaka artırılır ve tarih damgası güncellenir. Sürüm `1.0.99` değerine ulaştıktan sonra `1.2.0` şeklinde devam eder.

@@ -229,13 +229,26 @@ export const wordService = {
   async addWordsBulk(words: Omit<Word, 'id' | 'created_at'>[], userId?: string): Promise<Word[]> {
     if (!words || words.length === 0) return [];
 
-    // Filter duplicates against local storage if needed
+    // Filter duplicates against active main list words and within the input batch
     const currentLocal = getLocalWords();
-    const localEngSet = new Set(currentLocal.map(w => w.english.toLowerCase().trim()));
+    const activeMainWords = currentLocal.filter(w => !w.is_archived && (!w.set_name || w.set_name === 'Demo Kelimeler'));
+    const localEngSet = new Set(activeMainWords.map(w => w.english.toLowerCase().trim()));
+    const seenInputSet = new Set<string>();
+
+    const wordsToAdd = words.filter(w => {
+      const norm = w.english.toLowerCase().trim();
+      if (!norm) return false;
+      if (!w.set_name && localEngSet.has(norm)) return false;
+      if (seenInputSet.has(norm)) return false;
+      seenInputSet.add(norm);
+      return true;
+    });
+
+    if (wordsToAdd.length === 0) return [];
 
     // Always create valid fallback local Word objects first
     const nowIso = new Date().toISOString();
-    const fallbackLocalWords: Word[] = words.map(w => ({
+    const fallbackLocalWords: Word[] = wordsToAdd.map(w => ({
       id: typeof crypto !== 'undefined' && crypto.randomUUID ? crypto.randomUUID() : `w_${Date.now()}_${Math.random().toString(36).substr(2, 6)}`,
       english: w.english.trim(),
       turkish: (w.turkish || w.english).trim(),
@@ -248,17 +261,13 @@ export const wordService = {
       word_type: w.word_type || undefined
     }));
 
-    // Filter out items that are already in local storage
-    const uniqueLocalWords = fallbackLocalWords.filter(w => !localEngSet.has(w.english.toLowerCase()));
-    const finalLocalToAdd = uniqueLocalWords.length > 0 ? uniqueLocalWords : fallbackLocalWords;
-
-    // Try Supabase insert
+    // Try Supabase insert with deduplicated batch only
     try {
-      let payload = words.map(w => mapAppToDb(w, userId, true));
+      let payload = wordsToAdd.map(w => mapAppToDb(w, userId, true));
       let { data, error } = await supabase.from('words').insert(payload).select();
 
       if (error && (error.message.includes('is_archived') || error.message.includes('category') || error.message.includes('word_type'))) {
-        payload = words.map(w => {
+        payload = wordsToAdd.map(w => {
           const p = mapAppToDb(w, userId, false);
           delete p.category;
           delete p.word_type;
@@ -280,9 +289,9 @@ export const wordService = {
     }
 
     // Fallback to local storage
-    const updatedLocal = [...finalLocalToAdd, ...currentLocal];
+    const updatedLocal = [...fallbackLocalWords, ...currentLocal];
     setLocalWords(updatedLocal);
-    return finalLocalToAdd;
+    return fallbackLocalWords;
   },
 
   async deleteWord(id: string): Promise<void> {

@@ -1,7 +1,7 @@
 
 import React, { useState, useEffect } from 'react';
 import { Word, LanguageDirection } from '../types';
-import { isMatch } from '../utils/stringUtils';
+import { isMatch, isDuplicateWord } from '../utils/stringUtils';
 import { Check, X, RefreshCw, Type, Languages, ArrowLeft, Volume2, Sparkles, ChevronLeft, ChevronRight, Trophy, BookOpen, Zap, Info, Plus } from 'lucide-react';
 import { wordService, supabase } from '../services/supabaseClient';
 import { analyzeText } from '../services/analyzeImage';
@@ -16,10 +16,11 @@ interface SentenceModeProps {
     onRegenerate?: () => void;
     onWordAdded?: (word: Word) => void;
     showToast?: (message: string, type?: 'success' | 'error' | 'warning') => void;
+    existingWords?: Word[];
     userId?: string;
 }
 
-const SentenceMode: React.FC<SentenceModeProps> = ({ words, onExit, onGoToFlashcards, onGoToQuiz, onRestartSentences, onRegenerate, onWordAdded, showToast, userId }) => {
+const SentenceMode: React.FC<SentenceModeProps> = ({ words, onExit, onGoToFlashcards, onGoToQuiz, onRestartSentences, onRegenerate, onWordAdded, showToast, existingWords = [], userId }) => {
     const [finished, setFinished] = useState(false);
     const [showResetConfirm, setShowResetConfirm] = useState(false);
     const [currentIndex, setCurrentIndex] = useState(() => {
@@ -54,6 +55,12 @@ const SentenceMode: React.FC<SentenceModeProps> = ({ words, onExit, onGoToFlashc
 
     const confirmAddWord = async () => {
       if (!selectedWord) return;
+      if (isDuplicateWord(existingWords, selectedWord)) {
+        showToast?.(`"${selectedWord}" kelimesi zaten listenizde mevcut!`, 'warning');
+        setSelectedWord(null);
+        return;
+      }
+
       setIsAddingWord(true);
       try {
         const { data: { session } } = await supabase!.auth.getSession();
@@ -73,6 +80,12 @@ const SentenceMode: React.FC<SentenceModeProps> = ({ words, onExit, onGoToFlashc
             turkish_sentence = aiResult.turkish_sentence || '';
           }
         } catch {}
+
+        if (isDuplicateWord(existingWords, english)) {
+          showToast?.(`"${english}" kelimesi zaten listenizde mevcut!`, 'warning');
+          setSelectedWord(null);
+          return;
+        }
 
         const addedWord = await wordService.addWord({
           english,

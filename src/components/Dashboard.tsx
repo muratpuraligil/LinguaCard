@@ -24,6 +24,7 @@ interface DashboardProps {
   isDemoActive: boolean;
   showTour: boolean;
   onTourComplete: () => void;
+  showToast?: (message: string, type?: 'success' | 'error' | 'warning') => void;
 }
 
 const Dashboard: React.FC<DashboardProps> = ({
@@ -42,7 +43,8 @@ const Dashboard: React.FC<DashboardProps> = ({
   onClearDemo,
   isDemoActive,
   showTour,
-  onTourComplete
+  onTourComplete,
+  showToast
 }) => {
   const [isProfileOpen, setIsProfileOpen] = React.useState(false);
   const menuRef = React.useRef<HTMLDivElement>(null);
@@ -295,7 +297,7 @@ const Dashboard: React.FC<DashboardProps> = ({
         </div>
 
         <div className="px-6 pb-16">
-          <WordList words={words} onDelete={onDeleteWord} onDeleteByDate={onDeleteByDate} onAdd={onAddWord} onOpenUpload={onOpenUpload} onArchive={onArchiveWord} />
+          <WordList words={words} onDelete={onDeleteWord} onDeleteByDate={onDeleteByDate} onAdd={onAddWord} onOpenUpload={onOpenUpload} onArchive={onArchiveWord} showToast={showToast} />
         </div>
       </div>
     </div>

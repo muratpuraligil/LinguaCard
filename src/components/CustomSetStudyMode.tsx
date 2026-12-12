@@ -4,7 +4,7 @@ import { Word, LanguageDirection, LanguageLocale } from '../types';
 import { ArrowLeft, Volume2, CheckCircle2, XCircle, Eraser, Languages, Eye, Trophy, RotateCcw, Info, Plus, Home, ArrowUp, RefreshCw, BookOpen, Zap } from 'lucide-react';
 import { wordService, supabase } from '../services/supabaseClient';
 import { analyzeText } from '../services/analyzeImage';
-import { isMatch as checkAnswerMatch } from '../utils/stringUtils';
+import { isMatch as checkAnswerMatch, isDuplicateWord } from '../utils/stringUtils';
 import confetti from 'canvas-confetti';
 import { userStateService } from '../services/userStateService';
 
@@ -14,6 +14,7 @@ interface CustomSetStudyModeProps {
     onGoHome: () => void;
     showToast: (message: string, type?: "success" | "error" | "warning") => void;
     onWordAdded?: (word: Word) => void;
+    existingWords?: Word[];
     onGoToFlashcards?: () => void;
     onGoToQuiz?: () => void;
     userId?: string;
@@ -24,7 +25,7 @@ interface ProgressState {
     status: 'IDLE' | 'CORRECT' | 'WRONG';
 }
 
-const CustomSetStudyMode: React.FC<CustomSetStudyModeProps> = ({ words, onExit, onGoHome, showToast, onWordAdded, onGoToFlashcards, onGoToQuiz, userId }) => {
+const CustomSetStudyMode: React.FC<CustomSetStudyModeProps> = ({ words, onExit, onGoHome, showToast, onWordAdded, existingWords = [], onGoToFlashcards, onGoToQuiz, userId }) => {
     const setName = words[0]?.set_name || 'default_set';
     
     // DÜZELTME: Varsayılan yön TR_EN (Türkçe -> İngilizce) yapıldı.
@@ -276,6 +277,12 @@ const CustomSetStudyMode: React.FC<CustomSetStudyModeProps> = ({ words, onExit, 
 
     const confirmAddToLibrary = async () => {
         if (!selectionToAdd) return;
+        if (isDuplicateWord(existingWords, selectionToAdd.text)) {
+            showToast(`"${selectionToAdd.text}" kelimesi zaten listenizde mevcut!`, 'warning');
+            setSelectionToAdd(null);
+            return;
+        }
+
         setIsAddingWord(true);
 
         try {
@@ -303,6 +310,12 @@ const CustomSetStudyMode: React.FC<CustomSetStudyModeProps> = ({ words, onExit, 
                     console.error("AI completion in custom set study failed, falling back", aiErr);
                     turkish = '?';
                 }
+            }
+
+            if (isDuplicateWord(existingWords, english)) {
+                showToast(`"${english}" kelimesi zaten listenizde mevcut!`, 'warning');
+                setSelectionToAdd(null);
+                return;
             }
 
             const addedWord = await wordService.addWord({

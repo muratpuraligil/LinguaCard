@@ -121,3 +121,17 @@ export const getLocalDateString = (isoString?: string): string => {
   const year = date.getFullYear();
   return `${day}.${month}.${year}`;
 };
+
+export const isDuplicateWord = (
+  words: Array<{ english?: string; is_archived?: boolean; set_name?: string | null }>,
+  candidateEnglish: string
+): boolean => {
+  const normalized = (candidateEnglish || '').trim().toLowerCase();
+  if (!normalized || !Array.isArray(words) || words.length === 0) return false;
+
+  return words.some((w) => {
+    if (w.is_archived) return false;
+    if (w.set_name && w.set_name !== 'Demo Kelimeler') return false;
+    return (w.english || '').trim().toLowerCase() === normalized;
+  });
+};

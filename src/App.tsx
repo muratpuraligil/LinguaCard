@@ -3,7 +3,7 @@ import { AppMode, Word, OcrStatus, FlashcardStudyMode, QuizStudyMode, LibraryLev
 import { wordService, supabase } from './services/supabaseClient';
 import { userStateService } from './services/userStateService';
 import { analyzeImage, analyzeText } from './services/analyzeImage';
-import { getLocalDateString } from './utils/stringUtils';
+import { getLocalDateString, isDuplicateWord } from './utils/stringUtils';
 import { compressImage } from './utils/imageCompressor';
 import { parseChallengeUrl } from './utils/challengeUtils';
 import { demoWords } from './services/demoData';
@@ -631,6 +631,7 @@ export default function App() {
             onRegenerate={handleNextSet}
             onWordAdded={handleWordAdded}
             showToast={showToast}
+            existingWords={displayWords}
             userId={session?.user?.id}
           />
         )}
@@ -658,6 +659,7 @@ export default function App() {
             onRegenerate={activeLibrarySet.id === 'random-mix' ? () => handleRandomLibrarySet(true) : undefined}
             onWordAdded={handleWordAdded}
             showToast={showToast}
+            existingWords={displayWords}
             userId={session?.user?.id}
           />
         )}
@@ -693,6 +695,7 @@ export default function App() {
             onGoHome={() => setMode(AppMode.HOME)}
             showToast={showToast}
             onWordAdded={handleWordAdded}
+            existingWords={displayWords}
             onGoToFlashcards={() => { setShowFlashcardSelection(true); setMode(AppMode.HOME); }}
             onGoToQuiz={() => { setShowQuizSelection(true); setMode(AppMode.HOME); }}
             userId={session?.user?.id}
@@ -703,6 +706,7 @@ export default function App() {
         <Dashboard
           userEmail={session?.user?.email || 'Misafir'}
           words={displayWords}
+          showToast={showToast}
           onModeSelect={(m) => {
             if (m === AppMode.SENTENCES) {
               setShowSentenceSelection(true);
@@ -715,6 +719,10 @@ export default function App() {
             }
           }}
           onAddWord={async (en, tr, ex, trex) => {
+            if (isDuplicateWord(displayWords, en)) {
+              showToast(`"${en.trim()}" kelimesi zaten listenizde mevcut!`, 'warning');
+              return false;
+            }
             let finalEx = ex;
             let finalTrex = trex;
             
