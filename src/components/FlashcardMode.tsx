@@ -797,13 +797,20 @@ const FlashcardMode: React.FC<FlashcardModeProps> = ({
     };
 
     if (isFinished) {
+        const isFinalLibrarySet = studyMode === 'LIBRARY' && currentSetNum >= totalSets;
         return (
             <div className="min-h-screen bg-black flex flex-col items-center justify-center p-3 sm:p-4 text-center font-['Plus_Jakarta_Sans']">
                 <div className="bg-zinc-900 border border-yellow-500/20 p-4 sm:p-5 rounded-3xl shadow-2xl w-full max-w-sm relative overflow-hidden">
                     <div className="absolute -top-10 -right-10 w-24 h-24 bg-yellow-500/10 rounded-full blur-2xl"></div>
                     <Trophy size={36} className="text-yellow-500 mx-auto mb-2 animate-bounce" />
-                    <h2 className="text-xl font-black text-white mb-0.5">Harika Bir Set!</h2>
-                    <p className="text-slate-500 font-bold text-xs mb-3">Bu gruptaki tüm kelimeleri inceledin.</p>
+                    <h2 className="text-xl font-black text-white mb-0.5">
+                        {isFinalLibrarySet ? `${selectedLevel} Seti Tamamlandı` : 'Harika Bir Set!'}
+                    </h2>
+                    <p className="text-slate-500 font-bold text-xs mb-3">
+                        {isFinalLibrarySet
+                            ? `${selectedLevel} seviyesindeki tüm kelimeleri tamamladın.`
+                            : 'Bu gruptaki tüm kelimeleri inceledin.'}
+                    </p>
 
                     {autoAdvanceCountdown !== null && (
                         <div className="mb-3 p-2.5 rounded-xl bg-emerald-950/40 border border-emerald-500/30 flex flex-col items-center gap-1.5">

@@ -33,10 +33,10 @@ Bu dosya, LinguaCard projesinde geliştirme yaparken uyulması gereken yerel pro
 ### 7. Git Pushing & Commit Standartları
 - Yapılan değişiklikler mantıksal olarak paketlenmeli ve Conventional Commits formatında (`feat:`, `fix:`, `refactor:`, `chore:`) açık, net Türkçe/İngilizce mesajlarla commit edilip GitHub'a gönderilmelidir.
 
-### 8. Test Güdümlü Geliştirme (Test Driven Development - TDD)
-- Yeni özellik, bugfix veya refactoring geliştirirken RED-GREEN-REFACTOR döngüsü zorunludur.
-- **Demir Kural:** Önce başarısız olan test yazılmalı (`RED`), testin başarısız olduğu doğrulanmalı, ardından testi geçiren en minimal kod yazılmalı (`GREEN`), son olarak kod temizlenip yeniden düzenlenmelidir (`REFACTOR`).
-- Test yazmadan prodüksiyon kodu yazmak yasaktır. Yapılan mantık değişiklikleri mutlaka birim testlerle doğrulanmalıdır.
+### 8. Test Politikası (İsteğe Bağlı Test Koşumu)
+- Token tasarrufu ve hız için her küçük fix sonrasında otomatik olarak tüm birim test seti (`npm test`) çalıştırılmayacaktır.
+- Birim testleri (`npm test`) veya Playwright E2E regresyon testleri (`/regresyon-linguacard`) yalnızca kullanıcı açıkça talep ettiğinde çalıştırılacaktır.
+- Kod değişiklikleri sonrasında `npm run build` ile derleme kontrolü yapılır; kullanıcı isterse ilgili yeni/güncel test ayrıca yazılır.
 
 ### 9. Canlıya Dağıtım Yasağı (Strict Deployment Boundary)
 - **Kesin Kural:** Kullanıcı açık ve net bir şekilde "canlıya gönder", "deploy et" veya "/canliyagonder" komutunu vermediği sürece ASLA ve ASLA `npm run deploy` veya canlı sunucu/gh-pages dağıtımı çalıştırılmayacaktır!
