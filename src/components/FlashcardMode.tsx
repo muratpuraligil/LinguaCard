@@ -624,6 +624,55 @@ const FlashcardMode: React.FC<FlashcardModeProps> = ({
         }
     };
 
+    const handleRepeatSet = () => {
+        setAutoAdvanceCountdown(null);
+        localStorage.setItem(getCurrentIndexKey(studyMode, selectedLevel, libraryScope), '0');
+        if (userId) {
+            userStateService.saveStateKey(userId, getCurrentIndexKey(studyMode, selectedLevel, libraryScope), '0');
+        }
+        activeSessionRef.current = {
+            ...activeSessionRef.current,
+            currentIndex: 0
+        };
+        setCurrentIndex(0);
+        setIsFlipped(false);
+        setIsFinished(false);
+    };
+
+    const handleExitAfterFinish = () => {
+        setAutoAdvanceCountdown(null);
+        const nextSetNum = currentSetNum < totalSets ? currentSetNum + 1 : 1;
+        const nextSetStart = (nextSetNum - 1) * FLASHCARD_SET_SIZE;
+        const nextWords = scopedWords.slice(nextSetStart, nextSetStart + FLASHCARD_SET_SIZE);
+        const nextIds = nextWords.map(w => w.id);
+
+        const activeIdsKey = getActiveIdsKey(studyMode, selectedLevel, libraryScope);
+        const currentIndexKey = getCurrentIndexKey(studyMode, selectedLevel, libraryScope);
+        const setNumKey = getSetNumKey(studyMode, selectedLevel, libraryScope);
+
+        localStorage.removeItem(`${STORAGE_KEYS.ACTIVE_IDS}_${studyMode}_${selectedLevel}`);
+        localStorage.setItem(activeIdsKey, JSON.stringify(nextIds));
+        localStorage.setItem(currentIndexKey, '0');
+        localStorage.setItem(setNumKey, nextSetNum.toString());
+
+        if (userId) {
+            userStateService.saveStateBulk(userId, {
+                [activeIdsKey]: JSON.stringify(nextIds),
+                [currentIndexKey]: '0',
+                [setNumKey]: nextSetNum.toString()
+            });
+        }
+
+        activeSessionRef.current = {
+            ...activeSessionRef.current,
+            currentSetNum: nextSetNum,
+            currentIndex: 0,
+            activeIds: nextIds
+        };
+        prevConfigRef.current = { studyMode, selectedLevel, libraryScope, currentSetNum: nextSetNum };
+        onExit();
+    };
+
     const handleNewSet = (resumeListening: boolean = false) => {
         setAutoAdvanceCountdown(null);
         const nextSetNum = currentSetNum < totalSets ? currentSetNum + 1 : 1;
@@ -838,7 +887,14 @@ const FlashcardMode: React.FC<FlashcardModeProps> = ({
                             onClick={() => handleNewSet(autoAdvanceCountdown !== null)}
                             className="w-full py-2.5 bg-yellow-500 hover:bg-yellow-400 text-black rounded-xl font-black text-xs hover:scale-105 transition-all shadow-md shadow-yellow-500/20 active:scale-95 flex items-center justify-center gap-2"
                         >
-                            <BookOpen size={15} /> {autoAdvanceCountdown !== null ? 'Hemen Yeni Sete Geç' : 'Yeni Set ile Devam Et'}
+                            <BookOpen size={15} /> {autoAdvanceCountdown !== null ? 'Hemen Sonraki Sete Geç' : 'Sonraki Sete Geç'}
+                        </button>
+
+                        <button
+                            onClick={handleRepeatSet}
+                            className="w-full py-2.5 bg-white/5 hover:bg-white/10 text-slate-200 border border-white/10 rounded-xl font-black text-xs transition-all active:scale-95 flex items-center justify-center gap-2"
+                        >
+                            Seti Tekrar Et
                         </button>
 
                         <button
@@ -851,23 +907,8 @@ const FlashcardMode: React.FC<FlashcardModeProps> = ({
                             <SlidersHorizontal size={15} /> Başka Moda Geç
                         </button>
 
-                        {onGoToQuiz && (
-                            <button
-                                onClick={() => {
-                                    setAutoAdvanceCountdown(null);
-                                    onGoToQuiz();
-                                }}
-                                className="w-full py-2.5 bg-emerald-500/10 text-emerald-400 border border-emerald-500/20 rounded-xl font-black text-xs hover:bg-emerald-500 hover:text-black transition-all active:scale-95 flex items-center justify-center gap-2"
-                            >
-                                <Puzzle size={15} /> Test Çöz
-                            </button>
-                        )}
-
                         <button
-                            onClick={() => {
-                                setAutoAdvanceCountdown(null);
-                                onExit();
-                            }}
+                            onClick={handleExitAfterFinish}
                             className="w-full py-2.5 bg-zinc-900 text-slate-400 rounded-xl font-black text-xs border border-white/5 active:scale-95 transition-all hover:text-white"
                         >
                             Dashboard'a Dön

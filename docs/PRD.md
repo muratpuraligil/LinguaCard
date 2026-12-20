@@ -1,4 +1,4 @@
-# LinguaCard PRD (Product Requirements Document) - v1.2.55 (20 Aralık 2026)
+# LinguaCard PRD (Product Requirements Document) - v1.2.58 (20 Aralık 2026)
 
 ## 1. Vizyon ve Hedef
 LinguaCard, kullanıcıların kendi çalışma materyallerini (kitaplar, makaleler, videolar, PDF'ler veya kopyalanmış metinler) dijital çalışma kartlarına dönüştürmelerini sağlayan, Yapay Zeka (AI) destekli kişisel bir dil geliştirme ekosistemidir.
@@ -85,7 +85,7 @@ Temel hedef; statik ve sıkıcı "hazır kelime listeleri" yerine, kullanıcın�
 
 - **Quiz (Test Çöz - Çalışma Modları & Kütüphane Entegrasyonu):** 
     - **2 Farklı Çalışma Modu (Mode Selector):**
-      1. **Kütüphaneden Çöz (Ortak Alan):** Tüm kullanıcıların erişebildiği global kütüphanedeki A1, A2, B1, B2, C1, C2 seviye kelime havuzları ile test çözme imkanı. Test ekranı başlığında yer alan seviye sekmeleri ile anında seviye değiştirilebilir; her seviye için bağımsız kalıcı hafıza anahtarları (`lingua_quiz_set_num_${level}`, `lingua_quiz_current_index_${level}`, `lingua_quiz_active_ids_${level}`) kullanılır. Yanlış şıklar (distractors) ilgili seviyenin kelime havuzundan dinamik olarak çekilir.
+      1. **Kütüphaneden Çöz (Ortak Alan):** Tüm kullanıcıların erişebildiği global kütüphanedeki A1, A2, B1, B2, C1, C2 seviye kelime havuzları ile test çözme imkanı. Test ekranı başlığında yer alan seviye sekmeleri ile anında seviye değiştirilebilir; Kartlar modülüyle tam eşitlik sağlamak için **`⭐ Temel 300`** / **`📚 Tümü (1000+)`** kapsam anahtarı (`lingua_quiz_library_scope`, varsayılan `CORE_300`) eklenmiştir. Her seviye ve kapsam için bağımsız kalıcı hafıza anahtarları (`lingua_quiz_set_num_${level}_${scope}`, `lingua_quiz_current_index_${level}_${scope}`, `lingua_quiz_active_ids_${level}_${scope}`) kullanılır; böylece kullanıcı örneğin A2 Set 2'de çalıştığı kelimelerin aynısıyla test de çözebilir. Yanlış şıklar (distractors) ilgili seviyenin kelime havuzundan dinamik olarak çekilir.
       2. **Listendeki Kelimelerle Çöz (Bireysel Alan):** Kullanıcının kendi eklediği kişisel kelime listesi üzerinden kronolojik 20'şerli setlerle test çözme ortamı.
     - **Çalışma Modu Seçici Modal (`QuizModeSelectionModal`):** Dashboard üzerinden veya test içindeki "Mod Seç" butonuyla açılan, 1. Kütüphaneden Çöz (Emerald) ve 2. Listendeki Kelimelerle Çöz (Mor) seçeneklerini içeren minimalist modal ("Yeni kelimelerle çalış" modu test çözme mantığına uygun olmadığı için hariç tutulmuştur).
     - Çoktan seçmeli, puan tabanlı dinamik testler.
@@ -168,7 +168,7 @@ Temel hedef; statik ve sıkıcı "hazır kelime listeleri" yerine, kullanıcın�
   - **Kelime Kartları Boyutları:** `p-4 rounded-2xl` gövde, `text-base` İngilizce başlık, `text-xs` Türkçe anlam, `min-h-[72px]` kompakt örnek cümle flip kutusu ve ergonomik işlem butonları ile tek bakışta daha fazla kelime görünür kılınmıştır.
 - **Kompakt ve Kaydırmasız Set Sonu Bildirim Popupları (Zero-Scroll Completion Views):**
   - **QuizMode:** Kullanıcıyı dikey scroll yapmaya zorlayan aşırı büyük `p-10 rounded-[56px]`, `w-20 h-20` ikon, `text-7xl` skor ve `py-4 rounded-3xl` buton yapıları; `p-4 sm:p-5 rounded-3xl`, `w-9 h-9` ikon, `text-4xl` skor ve `py-2.5 rounded-xl` kompakt buton yapısına kavuşturulmuştur. Tüm skor istatistikleri ve aksiyon butonları mobil ekran dahil tek ekranda, kaydırmasız olarak görüntülenir. Ayrıca "Mod Seç / Değiştir" butonu popup'tan kaldırılarak kafa karışıklığı önlenmiş; "Arkadaşlarını Challenge'a Davet Et" CTA butonu `Swords` ikonu ile 1. sıraya taşınmıştır.
-  - **FlashcardMode & SentenceMode & Özel Setler:** "Harika Bir Set!" bitiş kartlarındaki `p-12 / p-10`, devasa kupa ikonları ve kalın butonlar kompakt `p-4 sm:p-5 rounded-3xl` ve `py-2.5 rounded-xl` buton ergonomisiyle hizalanmıştır. `FlashcardMode` bitiş popupının en altında ise az yer kaplayan `Tamamlanan: SET X / Y (Toplam)` durum bilgisi gösterilir. Kütüphane modunda ilgili seviyenin son seti tamamlandığında (`currentSetNum >= totalSets`, ör. `15 / 15`), başlık dinamik olarak `{seviye} Seti Tamamlandı` (ör. `A1 Seti Tamamlandı`) ve alt metin `{seviye} seviyesindeki tüm kelimeleri tamamladın.` şeklinde güncellenir.
+  - **FlashcardMode & SentenceMode & Özel Setler:** "Harika Bir Set!" bitiş kartlarındaki `p-12 / p-10`, devasa kupa ikonları ve kalın butonlar kompakt `p-4 sm:p-5 rounded-3xl` ve `py-2.5 rounded-xl` buton ergonomisiyle hizalanmıştır. Üç ana modülün (`FlashcardMode`, `QuizMode`, `SentenceMode` / `LibraryPracticeScreen`) set sonu popup'larından diğer modlara yönlendiren butonlar kaldırılarak sadeleştirilmiş; ana buton **"Sonraki Sete Geç"** olarak güncellenmiş ve altına **"Seti Tekrar Et"** eklenmiştir. Bitiş ekranından **"Ana Sayfaya Dön"** / **"Dashboard'a Dön"** ile çıkıldığında modülün `20/20` kartında takılı kalmaması için bir sonraki setin 1. kartına (`setNum + 1`, `index = 0`) ilerleme kaydedilir. `FlashcardMode` bitiş popupının en altında `Tamamlanan: SET X / Y (Toplam)` durum bilgisi gösterilir; kütüphane modunda ilgili seviyenin son seti tamamlandığında (`currentSetNum >= totalSets`, ör. `15 / 15`), başlık dinamik olarak `{seviye} Seti Tamamlandı` ve alt metin `{seviye} seviyesindeki tüm kelimeleri tamamladın.` şeklinde güncellenir.
 - **WhatsApp ve Sosyal Medya Marka Kimliği (Open Graph & PWA Brand Asset):**
   - WhatsApp link paylaşımlarında çıkan yanıltıcı sarı-siyah dinleme modu ikonu tamamen kaldırılmıştır.
   - LinguaCard'ın resmi kurumsal kimliği (mavi-indigo gradient açık kitap ikonu + LinguaCard tipografisi + "YAPAY ZEKA DESTEKLİ KELİME ÖĞRENME PLATFORMU" sloganı); `public/og-image.png` (1200x630 geniş banner), `public/icon-512.png` ve `public/icon-192.png` kare formatlarında yeniden üretilmiştir.
@@ -205,7 +205,7 @@ Temel hedef; statik ve sıkıcı "hazır kelime listeleri" yerine, kullanıcın�
 ---
 
 ## 6. Sürüm Takibi ve Release Yönetimi
-- **Aktif Lokal Sürüm:** `v1.2.55` (20 Aralık 2026)
+- **Aktif Lokal Sürüm:** `v1.2.58` (20 Aralık 2026)
 - **Hedef Sürüm Kilometre Taşı (Milestone):** `v1.2.0` (A1-C2 Tam Kütüphane, Hands-Free Dinleme Modu, Bağımsız Hafıza ve Mobil Responsive Paketi)
 - **Sürüm Formatı:** `vX.Y.Z - DDMMYY`
 - **Otomatik Artış:** Yerelde yeni bir özellik geliştirildiğinde veya fix yapıldığında versiyon numarası mutlaka artırılır ve tarih damgası güncellenir. Sürüm `1.0.99` değerine ulaştıktan sonra `1.2.0` şeklinde devam eder.

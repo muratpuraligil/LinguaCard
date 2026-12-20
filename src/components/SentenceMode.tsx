@@ -229,13 +229,6 @@ const SentenceMode: React.FC<SentenceModeProps> = ({ words, onExit, onGoToFlashc
                     <p className="text-slate-500 font-bold text-xs mb-3">Bu gruptaki tüm cümleleri tamamladın.</p>
 
                     <div className="space-y-1.5">
-                        <button
-                            onClick={handleRestart}
-                            className="w-full bg-white text-black py-2.5 rounded-xl font-black text-xs hover:scale-105 transition-all shadow-md active:scale-95 flex items-center justify-center gap-2"
-                        >
-                            <RefreshCw size={15} /> Cümleler ile Tekrar Çalış
-                        </button>
-
                         {onRegenerate && (
                             <button
                                 onClick={() => {
@@ -244,30 +237,22 @@ const SentenceMode: React.FC<SentenceModeProps> = ({ words, onExit, onGoToFlashc
                                 }}
                                 className="w-full bg-gradient-to-r from-purple-600 to-blue-600 text-white py-2.5 rounded-xl font-black text-xs hover:scale-105 transition-all shadow-md active:scale-95 flex items-center justify-center gap-2 border border-white/10"
                             >
-                                <RefreshCw size={15} /> Yeni Set Üret
-                            </button>
-                        )}
-
-                        {onGoToFlashcards && (
-                            <button
-                                onClick={onGoToFlashcards}
-                                className="w-full py-2.5 bg-yellow-500/10 text-yellow-400 border border-yellow-500/20 rounded-xl font-black text-xs hover:bg-yellow-500 hover:text-black transition-all active:scale-95 flex items-center justify-center gap-2"
-                            >
-                                <BookOpen size={15} /> Kartlar ile Çalış
-                            </button>
-                        )}
-
-                        {onGoToQuiz && (
-                            <button
-                                onClick={onGoToQuiz}
-                                className="w-full py-2.5 bg-emerald-500/10 text-emerald-400 border border-emerald-500/20 rounded-xl font-black text-xs hover:bg-emerald-500 hover:text-black transition-all active:scale-95 flex items-center justify-center gap-2"
-                            >
-                                <Zap size={15} /> Test Çöz Modülüne Geç
+                                <RefreshCw size={15} /> Sonraki Sete Geç
                             </button>
                         )}
 
                         <button
-                            onClick={onExit}
+                            onClick={handleRestart}
+                            className="w-full py-2.5 bg-white/5 hover:bg-white/10 text-slate-200 border border-white/10 rounded-xl font-black text-xs transition-all active:scale-95 flex items-center justify-center gap-2"
+                        >
+                            Seti Tekrar Et
+                        </button>
+
+                        <button
+                            onClick={() => {
+                                handleRestart();
+                                onExit();
+                            }}
                             className="w-full py-2.5 bg-zinc-900 text-slate-400 rounded-xl font-black text-xs border border-white/5 active:scale-95 transition-all hover:text-white"
                         >
                             Dashboard'a Dön
