@@ -72,6 +72,7 @@ export default function App() {
   const [session, setSession] = useState<any>(null);
   const [loadingSession, setLoadingSession] = useState(true);
   const [words, setWords] = useState<Word[]>([]);
+  const [isWordsLoaded, setIsWordsLoaded] = useState(false);
   const [mode, setMode] = useState<AppMode>(() => initialChallenge ? AppMode.QUIZ : AppMode.HOME);
   const [showUploadModal, setShowUploadModal] = useState(false);
   const [showSentenceSelection, setShowSentenceSelection] = useState(false);
@@ -181,14 +182,19 @@ export default function App() {
       const cached = wordService.getCachedWords();
       if (isMounted && cached.length > 0) {
         setWords(cached);
+        setIsWordsLoaded(true);
       }
       try {
         const userWords = await wordService.getAllWords(userId);
         if (isMounted) {
           setWords(userWords || []);
+          setIsWordsLoaded(true);
         }
       } catch (e) {
         console.error("Words fetch error:", e);
+        if (isMounted) {
+          setIsWordsLoaded(true);
+        }
       }
     };
 
@@ -227,6 +233,7 @@ export default function App() {
       setLoadingSession(false);
       if (event === 'SIGNED_OUT' || !currentSession?.user) {
         setWords([]);
+        setIsWordsLoaded(false);
         return;
       }
       if (event === 'SIGNED_IN' || event === 'TOKEN_REFRESHED' || event === 'USER_UPDATED') {
@@ -772,6 +779,7 @@ export default function App() {
           onLoadDemo={handleLoadDemo}
           onClearDemo={handleClearDemoData}
           isDemoActive={hasAnyDemoWords}
+          isWordsLoaded={isWordsLoaded}
           showTour={!hasTourBeenShown}
           onTourComplete={() => setHasTourBeenShown(true)}
         />

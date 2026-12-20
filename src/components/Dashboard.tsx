@@ -22,6 +22,7 @@ interface DashboardProps {
   onLoadDemo: () => void;
   onClearDemo: () => void;
   isDemoActive: boolean;
+  isWordsLoaded?: boolean;
   showTour: boolean;
   onTourComplete: () => void;
   showToast?: (message: string, type?: 'success' | 'error' | 'warning') => void;
@@ -42,6 +43,7 @@ const Dashboard: React.FC<DashboardProps> = ({
   onLoadDemo,
   onClearDemo,
   isDemoActive,
+  isWordsLoaded = true,
   showTour,
   onTourComplete,
   showToast
@@ -207,7 +209,7 @@ const Dashboard: React.FC<DashboardProps> = ({
                   </button>
                 </div>
 
-                {words.length === 0 && (
+                {isWordsLoaded && words.length === 0 && (
                   <div className="relative animate-fadeIn ml-2">
                     <button
                       onClick={onLoadDemo}

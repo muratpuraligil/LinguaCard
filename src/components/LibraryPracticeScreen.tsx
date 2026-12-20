@@ -847,17 +847,15 @@ const LibraryPracticeScreen: React.FC<LibraryPracticeScreenProps> = ({ set, onEx
         </div>
       )}
 
-      {/* Scroll to Top Button - Positioned centered above the bottom controls toolbar */}
+      {/* Scroll to Top Button - Compact circular icon positioned clear of sentence rows */}
       {showScrollTop && (
         <button
           onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })}
-          className="fixed bottom-28 left-1/2 -translate-x-1/2 z-[1002] group flex flex-col items-center gap-2 p-3 bg-zinc-900/80 backdrop-blur-xl hover:bg-blue-600/10 border border-white/10 hover:border-blue-500/30 rounded-3xl transition-all duration-500 hover:scale-110 active:scale-95 shadow-2xl shadow-black/40"
-          title="yukarıya dön"
+          className="fixed bottom-24 left-4 md:bottom-8 md:left-6 z-[1002] w-9 h-9 flex items-center justify-center bg-zinc-900/85 backdrop-blur-md hover:bg-blue-600/20 border border-white/10 hover:border-blue-500/40 text-blue-400 hover:text-white rounded-full transition-all duration-200 hover:scale-105 active:scale-95 shadow-lg shadow-black/40"
+          title="Yukarıya dön"
+          aria-label="Yukarıya dön"
         >
-          <div className="w-10 h-10 bg-blue-500/10 text-blue-400 rounded-2xl flex items-center justify-center animate-bounce group-hover:bg-blue-500 group-hover:text-white transition-all duration-500">
-            <ArrowUp size={20} />
-          </div>
-          <span className="text-[9px] font-black text-slate-500 uppercase tracking-widest group-hover:text-blue-400 transition-colors opacity-0 group-hover:opacity-100 transition-opacity duration-300">yukarıya dön</span>
+          <ArrowUp size={16} />
         </button>
       )}
     </div>

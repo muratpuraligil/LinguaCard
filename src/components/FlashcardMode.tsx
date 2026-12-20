@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useMemo, useRef } from 'react';
 import { Word, LanguageDirection, FlashcardStudyMode, LibraryLevel, LibraryScope, WordProgressStatus } from '../types';
-import { ArrowLeft, Volume2, Languages, Trophy, ChevronLeft, ChevronRight, Check, BookOpen, Puzzle, Sparkles, SlidersHorizontal, Tag, Home, Headphones, Play, Pause } from 'lucide-react';
+import { ArrowLeft, Volume2, Languages, Trophy, ChevronLeft, ChevronRight, Check, BookOpen, Puzzle, Sparkles, SlidersHorizontal, Tag, Home, Headphones, Play, Pause, Keyboard } from 'lucide-react';
 import { wordService } from '../services/supabaseClient';
 import { userStateService } from '../services/userStateService';
 import { audioStudyService, AudioPhase } from '../services/audioStudyService';
@@ -516,6 +516,8 @@ const FlashcardMode: React.FC<FlashcardModeProps> = ({
         setIsAudioPaused(false);
     };
 
+    const nextTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
     const handleNext = (e?: React.MouseEvent) => {
         e?.stopPropagation();
         const doNext = () => {
@@ -529,7 +531,8 @@ const FlashcardMode: React.FC<FlashcardModeProps> = ({
 
         if (isFlipped) {
             setIsFlipped(false);
-            setTimeout(doNext, 300);
+            if (nextTimerRef.current) clearTimeout(nextTimerRef.current);
+            nextTimerRef.current = setTimeout(doNext, 300);
         } else {
             doNext();
         }
@@ -539,6 +542,48 @@ const FlashcardMode: React.FC<FlashcardModeProps> = ({
         e?.stopPropagation();
         if (currentIndex > 0) setCurrentIndex(prev => prev - 1);
     };
+
+    const handleNextRef = useRef(handleNext);
+    const handlePrevRef = useRef(handlePrev);
+    handleNextRef.current = handleNext;
+    handlePrevRef.current = handlePrev;
+
+    useEffect(() => {
+        return () => {
+            if (nextTimerRef.current) clearTimeout(nextTimerRef.current);
+        };
+    }, []);
+
+    useEffect(() => {
+        if (isFinished) return;
+        const handleKeyDown = (e: KeyboardEvent) => {
+            if (e.repeat) return;
+            const target = e.target as HTMLElement | null;
+            if (
+                target &&
+                (target.tagName === 'INPUT' ||
+                    target.tagName === 'TEXTAREA' ||
+                    target.tagName === 'SELECT' ||
+                    target.isContentEditable)
+            ) {
+                return;
+            }
+
+            if (e.code === 'Space' || e.key === ' ') {
+                e.preventDefault();
+                setIsFlipped(prev => !prev);
+            } else if (e.key === 'ArrowRight') {
+                e.preventDefault();
+                handleNextRef.current();
+            } else if (e.key === 'ArrowLeft') {
+                e.preventDefault();
+                handlePrevRef.current();
+            }
+        };
+
+        window.addEventListener('keydown', handleKeyDown);
+        return () => window.removeEventListener('keydown', handleKeyDown);
+    }, [isFinished]);
 
     const handleSetProgressStatus = (e: React.MouseEvent, status: WordProgressStatus) => {
         e.stopPropagation();
@@ -821,6 +866,10 @@ const FlashcardMode: React.FC<FlashcardModeProps> = ({
                             Dashboard'a Dön
                         </button>
                     </div>
+
+                    <div className="mt-3 pt-2.5 border-t border-white/5 text-[10px] font-bold tracking-wider uppercase text-slate-400">
+                        Tamamlanan: <span className="text-slate-200">SET {currentSetNum} / {totalSets} ({scopedWords.length})</span>
+                    </div>
                 </div>
             </div>
         );
@@ -1074,7 +1123,7 @@ const FlashcardMode: React.FC<FlashcardModeProps> = ({
 
                                     <div className="w-full flex flex-col items-center gap-2 sm:gap-2.5">
                                         <span className={`text-[9px] font-black tracking-widest animate-blink ${isFrontTR ? 'text-blue-400' : 'text-black/50'}`}>
-                                            ÇEVİRİ İÇİN TIKLA
+                                            ÇEVİRİ İÇİN TIKLA (SPACE)
                                         </span>
 
                                         <div className="flex items-center justify-center gap-2 w-full">
@@ -1152,30 +1201,32 @@ const FlashcardMode: React.FC<FlashcardModeProps> = ({
                         </div>
 
                         {/* Navigation Controls */}
-                        <div className="mt-2.5 sm:mt-4 w-full flex justify-center items-center gap-2 sm:gap-3 pb-2 sm:pb-0">
-                            {currentIndex > 0 ? (
-                                <>
-                                    <button
-                                        onClick={handlePrev}
-                                        className="flex items-center justify-center w-10 h-10 sm:w-11 sm:h-11 rounded-xl bg-zinc-900 text-slate-400 hover:text-white border border-white/5 transition-all active:scale-90 shadow-xl shrink-0"
-                                    >
-                                        <ChevronLeft size={20} />
-                                    </button>
-                                    <button
-                                        onClick={handleNext}
-                                        className="px-5 sm:px-6 py-2.5 sm:py-3 bg-white text-black rounded-xl sm:rounded-2xl font-black text-xs sm:text-sm hover:bg-blue-50 transition-all active:scale-95 flex items-center justify-center gap-2 shadow-xl shadow-white/5 min-w-[120px] sm:min-w-[130px]"
-                                    >
-                                        Sıradaki <ChevronRight size={16} />
-                                    </button>
-                                </>
-                            ) : (
+                        <div className="mt-2.5 sm:mt-4 w-full flex flex-col items-center gap-2 pb-2 sm:pb-0">
+                            <div className="flex justify-center items-center gap-3">
+                                <button
+                                    onClick={handlePrev}
+                                    disabled={currentIndex === 0}
+                                    aria-label="Önceki kart"
+                                    title="Önceki kart (←)"
+                                    className="flex items-center justify-center w-11 h-11 sm:w-12 sm:h-12 rounded-xl bg-zinc-900 text-slate-300 hover:text-white hover:bg-zinc-800 border border-white/10 transition-all active:scale-90 shadow-xl shrink-0 disabled:opacity-35 disabled:cursor-not-allowed disabled:active:scale-100"
+                                >
+                                    <ChevronLeft size={20} />
+                                </button>
                                 <button
                                     onClick={handleNext}
-                                    className="w-full max-w-[160px] sm:max-w-[200px] py-2.5 sm:py-3 bg-white text-black rounded-xl sm:rounded-2xl font-black text-xs sm:text-sm hover:bg-blue-50 transition-all active:scale-95 flex items-center justify-center gap-2 shadow-xl shadow-white/5"
+                                    aria-label="Sıradaki kart"
+                                    title="Sıradaki kart (→)"
+                                    className="flex items-center justify-center w-11 h-11 sm:w-12 sm:h-12 bg-white text-black rounded-xl hover:bg-blue-50 transition-all active:scale-90 shadow-xl shadow-white/5 shrink-0"
                                 >
-                                    Sıradaki <ChevronRight size={16} />
+                                    <ChevronRight size={20} />
                                 </button>
-                            )}
+                            </div>
+                            <div className="hidden sm:flex items-center justify-center gap-1.5 text-[10px] font-bold text-slate-500 select-none">
+                                <Keyboard size={12} className="text-slate-500" />
+                                <kbd className="px-1.5 py-0.5 rounded bg-zinc-900 border border-white/10 text-slate-400 font-mono text-[9px] leading-none">←</kbd>
+                                <kbd className="px-1.5 py-0.5 rounded bg-zinc-900 border border-white/10 text-slate-400 font-mono text-[9px] leading-none">→</kbd>
+                                <span>Kart geçişi</span>
+                            </div>
                         </div>
                     </div>
                 </>
